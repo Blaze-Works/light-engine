@@ -3,7 +3,7 @@
 #include <gui/widget/ClickableWidget.hpp>
 #include <functional>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class PressableWidget : public ClickableWidget {
 public:
@@ -17,7 +17,7 @@ public:
 	void drawMessage(DrawContext& context, TextRenderer& textRenderer, int color);
 
 protected:
-	std::function<void(int)> onPressCallback = nullptr;
+	std::function<void(int)> _onPressCallback = nullptr;
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

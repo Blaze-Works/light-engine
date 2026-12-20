@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 Size::Size(int width, int height): width(width), height(height) {}
 
@@ -27,19 +27,19 @@ WindowFramebuffer::WindowFramebuffer(int width, int height): Framebuffer(width, 
 
 void WindowFramebuffer::init(int width, int height) {
 	Size* size;
-	size = this->findSuitableSize(width, height);
+	size = findSuitableSize(width, height);
 
-	this->viewportWidth = size->width;
-	this->viewportHeight = size->height;
-	this->textureWidth = size->width;
-	this->textureHeight = size->height;
+	_viewportWidth = size->width;
+	_viewportHeight = size->height;
+	_textureWidth = size->width;
+	_textureHeight = size->height;
 	this->initFbo(size->width, size->height);
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
 Size* WindowFramebuffer::findSuitableSize(int width, int height) {
-	this->colorAttachment = TextureUtil::generateTextureId();
-	this->depthAttachment = TextureUtil::generateTextureId();
+	_colorAttachment = TextureUtil::generateTextureId();
+	_depthAttachment = TextureUtil::generateTextureId();
 	std::vector<Size> vec = Size::findCompatible(width, height);
 	Attachment attachment = Attachment::NONE;
 	auto it = vec.begin();
@@ -51,8 +51,8 @@ Size* WindowFramebuffer::findSuitableSize(int width, int height) {
 		++it;
 		attachment = Attachment::NONE;
 
-		if (this->supportsColor(size)) attachment = AttachmentHelper::with(attachment, Attachment::COLOR);
-		if (this->supportsDepth(size)) attachment = AttachmentHelper::with(attachment, Attachment::DEPTH);
+		if (supportsColor(size)) attachment = AttachmentHelper::with(attachment, Attachment::COLOR);
+		if (supportsDepth(size)) attachment = AttachmentHelper::with(attachment, Attachment::DEPTH);
 
 		if (attachment == Attachment::COLOR_DEPTH) {
 			return size;
@@ -65,16 +65,16 @@ Size* WindowFramebuffer::findSuitableSize(int width, int height) {
 
 bool WindowFramebuffer::supportsColor(Size* size) {
 	glGetError();
-	glBindTexture(GL_TEXTURE_2D, this->colorAttachment);
+	glBindTexture(GL_TEXTURE_2D, _colorAttachment);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, size->width, size->height, 0, GL_RGB, GL_UNSIGNED_BYTE, nullptr);
 	return glGetError() == GL_NO_ERROR;
 }
 
 bool WindowFramebuffer::supportsDepth(Size* size) {
 	glGetError();
-	glBindTexture(GL_TEXTURE_2D, this->depthAttachment);
+	glBindTexture(GL_TEXTURE_2D, _depthAttachment);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, size->width, size->height, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
 	return glGetError() == GL_NO_ERROR;
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

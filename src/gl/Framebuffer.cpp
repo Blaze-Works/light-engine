@@ -1,6 +1,6 @@
 #include <gl/Framebuffer.hpp>
-#include <gl/glad.h>
 #include <gl/ShaderPrograms.hpp>
+#include <gl/glad.h>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -9,13 +9,15 @@
 #include <stdexcept>
 #include <string>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-Framebuffer::Framebuffer(int w, int h, bool useDepth): fbo(0), tex(0), rbo(0), w(w), h(h), useDepth(useDepth) {}
+Framebuffer::Framebuffer(int w, int h, bool useDepth)
+    : fbo(0), tex(0), rbo(0), _w(w), _h(h), _useDepth(useDepth) {
+}
 
 void Framebuffer::initFbo(int width, int height) {
-	this->w = width;
-	this->h = height;
+	_w = width;
+	_h = height;
 
 	this->setShader(ShaderPrograms::POSITION_TEX);
 
@@ -29,17 +31,17 @@ void Framebuffer::initFbo(int width, int height) {
 	this->tex = tex;
 	glBindTexture(GL_TEXTURE_2D, this->tex);
 
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, this->w, this->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, _w, _h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, this->tex, 0);
 
-	if (this->useDepth) {
+	if (_useDepth) {
 		GLuint rbo;
 		glGenRenderbuffers(1, &rbo);
 		this->rbo = rbo;
 		glBindRenderbuffer(GL_RENDERBUFFER, this->rbo);
-		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, this->w, this->h);
+		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, _w, _h);
 		glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, this->rbo);
 	} else {
 		this->rbo = 0;
@@ -49,12 +51,13 @@ void Framebuffer::initFbo(int width, int height) {
 	glReadBuffer(GL_COLOR_ATTACHMENT0);
 
 	this->checkFramebufferStatus();
-	this->valid = true;
+	_valid = true;
 }
 
 void Framebuffer::beginWrite(bool setViewport) {
 	glBindFramebuffer(GL_FRAMEBUFFER, this->fbo);
-	if (setViewport) glViewport(0, 0, w, h);
+	if (setViewport)
+		glViewport(0, 0, _w, _h);
 
 	glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -73,37 +76,22 @@ void Framebuffer::endWrite() {
 void Framebuffer::terminate() {
 	glDeleteFramebuffers(1, &this->fbo);
 	glDeleteTextures(1, &this->tex);
-	if (this->rbo != 0) glDeleteRenderbuffers(1, &this->rbo);
-	this->valid = false;
-}
-
-GLuint Framebuffer::getTexture() {
-	return this->tex;
-}
-
-int Framebuffer::getWidth() {
-	return this->w;
-}
-
-int Framebuffer::getHeight() {
-	return this->h;
-}
-
-bool Framebuffer::isValid() {
-	return this->valid;
+	if (this->rbo != 0)
+		glDeleteRenderbuffers(1, &this->rbo);
+	_valid = false;
 }
 
 void Framebuffer::setShader(std::shared_ptr<ShaderProgram> shader) {
-	this->blitShader = shader;
+	_blitShader = shader;
 
 	glGenVertexArrays(1, &this->blitVao);
 	glGenBuffers(1, &this->blitVbo);
 	glBindVertexArray(this->blitVao);
 	glBindBuffer(GL_ARRAY_BUFFER, this->blitVbo);
 	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)0);
 	glEnableVertexAttribArray(1);
-	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)(2 * sizeof(float)));
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 }
@@ -112,7 +100,7 @@ void Framebuffer::clear() {
 	this->beginWrite(true);
 	glClearColor(0, 0, 0, 0);
 	int i = 16384;
-	if (this->useDepth) {
+	if (_useDepth) {
 		glClearDepth(1.0);
 		i |= 256;
 	}
@@ -126,24 +114,40 @@ void Framebuffer::resize(int width, int height) {
 	if (this->fbo != 0) {
 		this->terminate();
 	}
-	this->valid = false;
+
+	_valid = false;
 	this->initFbo(width, height);
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
 void Framebuffer::checkFramebufferStatus() {
 	int i = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-	if (i == 36053) return;
+	if (i == 36053)
+		return;
 
 	std::string status;
 	switch (i) {
-		case 36055: status = "GL_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT"; break;
-		case 36054: status = "GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT"; break;
-		case 36059: status = "GL_FRAMEBUFFER_INCOMPLETE_DRAW_BUFFER"; break;
-		case 36060: status = "GL_FRAMEBUFFER_INCOMPLETE_READ_BUFFER"; break;
-		case 36061: status = "GL_FRAMEBUFFER_UNSUPPORTED"; break;
-		case 1285:  status = "GL_OUT_OF_MEMORY"; break;
-		default:    status = "glCheckFramebufferStatus returned unknown status:" + std::to_string(i); break;
+	case 36055:
+		status = "GL_FRAMEBUFFER_INCOMPLETE_MISSING_ATTACHMENT";
+		break;
+	case 36054:
+		status = "GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT";
+		break;
+	case 36059:
+		status = "GL_FRAMEBUFFER_INCOMPLETE_DRAW_BUFFER";
+		break;
+	case 36060:
+		status = "GL_FRAMEBUFFER_INCOMPLETE_READ_BUFFER";
+		break;
+	case 36061:
+		status = "GL_FRAMEBUFFER_UNSUPPORTED";
+		break;
+	case 1285:
+		status = "GL_OUT_OF_MEMORY";
+		break;
+	default:
+		status = "glCheckFramebufferStatus returned unknown status:" + std::to_string(i);
+		break;
 	}
 
 	throw std::runtime_error(status);
@@ -154,53 +158,68 @@ void Framebuffer::drawFramebufferToScreen() {
 	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-	// static std::unique_ptr<ShaderProgram> blitShader;
-	// static GLuint blitVao = 0;
-	// static GLuint blitVbo = 0;
-
-	if (!blitShader) {
+	if (!_blitShader) {
 		const std::string vertexSrc =
-			"#version 330 core\n"
-			"layout(location = 0) in vec2 aPos;\n"
-			"layout(location = 1) in vec2 aUv;\n"
-			"uniform mat4 uProjection;\n"
-			"out vec2 vUv;\n"
-			"void main() {\n"
-			"    vUv = aUv;\n"
-			"    gl_Position = uProjection * vec4(aPos, 0.0, 1.0);\n"
-			"}\n";
+		    "#version 330 core\n"
+		    "layout(location = 0) in vec2 aPos;\n"
+		    "layout(location = 1) in vec2 aUv;\n"
+		    "uniform mat4 uProjection;\n"
+		    "out vec2 vUv;\n"
+		    "void main() {\n"
+		    "    vUv = aUv;\n"
+		    "    gl_Position = uProjection * vec4(aPos, 0.0, 1.0);\n"
+		    "}\n";
 
 		const std::string fragmentSrc =
-			"#version 330 core\n"
-			"in vec2 vUv;\n"
-			"uniform sampler2D uTexture;\n"
-			"out vec4 fragColor;\n"
-			"void main() {\n"
-			"    fragColor = texture(uTexture, vUv);\n"
-			"}\n";
+		    "#version 330 core\n"
+		    "in vec2 vUv;\n"
+		    "uniform sampler2D uTexture;\n"
+		    "out vec4 fragColor;\n"
+		    "void main() {\n"
+		    "    fragColor = texture(uTexture, vUv);\n"
+		    "}\n";
 
-		// blitShader = std::move(ShaderPrograms::POSITION_TEX); //std::make_unique<ShaderProgram>(vertexSrc, fragmentSrc);
+		// blitShader = std::move(ShaderPrograms::POSITION_TEX);
+		// std::make_unique<ShaderProgram>(vertexSrc, fragmentSrc);
 	}
 
 	glDisable(GL_DEPTH_TEST);
 	glDisable(GL_BLEND);
 
 	const float vertices[] = {
-		0.0f, 0.0f, 0.0f, 1.0f,
-		0.0f, static_cast<float>(this->h), 0.0f, 0.0f,
-		static_cast<float>(this->w), static_cast<float>(this->h), 1.0f, 0.0f,
+	    0.0f,
+	    0.0f,
+	    0.0f,
+	    1.0f,
+	    0.0f,
+	    static_cast<float>(_h),
+	    0.0f,
+	    0.0f,
+	    static_cast<float>(_w),
+	    static_cast<float>(_h),
+	    1.0f,
+	    0.0f,
 
-		static_cast<float>(this->w), static_cast<float>(this->h), 1.0f, 0.0f,
-		static_cast<float>(this->w), 0.0f, 1.0f, 1.0f,
-		0.0f, 0.0f, 0.0f, 1.0f,
+	    static_cast<float>(_w),
+	    static_cast<float>(_h),
+	    1.0f,
+	    0.0f,
+	    static_cast<float>(_w),
+	    0.0f,
+	    1.0f,
+	    1.0f,
+	    0.0f,
+	    0.0f,
+	    0.0f,
+	    1.0f,
 	};
 
-	glm::mat4 projection = glm::ortho(0.0f, static_cast<float>(this->w), static_cast<float>(this->h), 0.0f, -1.0f, 1.0f);
+	glm::mat4 projection = glm::ortho(0.0f, static_cast<float>(_w), static_cast<float>(_h), 0.0f, -1.0f, 1.0f);
 
-	this->blitShader->bind();
-	this->blitShader->setUniform("uProjection", projection);
-	this->blitShader->setUniform("uTexture", 0);
-	this->blitShader->setUniform("uColor", 1.0f, 1.0f, 1.0f, 1.0f);
+	_blitShader->bind();
+	_blitShader->setUniform("uProjection", projection);
+	_blitShader->setUniform("uTexture", 0);
+	_blitShader->setUniform("uColor", 1.0f, 1.0f, 1.0f, 1.0f);
 
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, this->tex);
@@ -213,7 +232,7 @@ void Framebuffer::drawFramebufferToScreen() {
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 	glBindTexture(GL_TEXTURE_2D, 0);
-	this->blitShader->unbind();
+	_blitShader->unbind();
 }
 
-} // namespacs blaze::lightEngine
+} // namespace bl

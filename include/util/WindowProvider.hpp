@@ -2,16 +2,16 @@
 
 #include <util/Window.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class WindowProvider {
-public:
-	explicit WindowProvider(WindowEventHandler* eventHandler);
+  public:
+	explicit WindowProvider(WindowEventHandler *eventHandler);
 	Window createWindow(WindowSettings settings, std::string title);
 	Window createWindow(WindowSettings settings);
 
-private:
-	WindowEventHandler* eventHandler;
+  private:
+	WindowEventHandler *_eventHandler;
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

@@ -2,19 +2,19 @@
 
 #include <gui/ParentElement.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class AbstractParentElement : public ParentElement {
-public:
+  public:
 	AbstractParentElement();
-	bool isDragging() const override;
-	void setDragging(bool dragging) override;
-	Element* getFocused() const override;
-	void setFocused(Element* focused) override;
+	bool     dragging() const override;
+	void     dragging(bool dragging) override;
+	Element *focused() const override;
+	void     focused(Element *focused) override;
 
-private:
-	Element* focused = nullptr;
-	bool dragging = false;
+  private:
+	Element *_focused  = nullptr;
+	bool     _dragging = false;
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

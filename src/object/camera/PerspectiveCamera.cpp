@@ -4,20 +4,21 @@
 #include <algorithm>
 #include <cmath>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 PerspectiveCamera::PerspectiveCamera() {
 	updateProjectionMatrix();
 }
 
-PerspectiveCamera::PerspectiveCamera(float fov, float aspect, float near, float far): fov(fov), near(near), far(far), aspect(aspect) {
+PerspectiveCamera::PerspectiveCamera(float fov, float aspect, float near, float far)
+    : fov(fov), near(near), far(far), aspect(aspect) {
 	updateProjectionMatrix();
 }
 
 void PerspectiveCamera::setFocalLength(float focalLength) {
 	// http://www.bobatkins.com/photography/technical/field_of_view.html
 	float vExtentSlope = 0.5f * getFilmHeight() / focalLength;
-	fov = RAD2DEG * 2.0f * std::atan(vExtentSlope);
+	fov                = RAD2DEG * 2.0f * std::atan(vExtentSlope);
 	updateProjectionMatrix();
 }
 
@@ -47,14 +48,14 @@ void PerspectiveCamera::setViewOffset(float fullWidth, float fullHeight, float x
 	aspect = fullWidth / fullHeight;
 
 	ViewOffset v;
-	v.enabled = true;
-	v.fullWidth = fullWidth;
+	v.enabled    = true;
+	v.fullWidth  = fullWidth;
 	v.fullHeight = fullHeight;
-	v.offsetX = x;
-	v.offsetY = y;
-	v.width = width;
-	v.height = height;
-	view = v;
+	v.offsetX    = x;
+	v.offsetY    = y;
+	v.width      = width;
+	v.height     = height;
+	view         = v;
 
 	updateProjectionMatrix();
 }
@@ -67,13 +68,13 @@ void PerspectiveCamera::clearViewOffset() {
 }
 
 void PerspectiveCamera::updateProjectionMatrix() {
-	float top = near * std::tan(DEG2RAD * 0.5f * fov) / zoom;
+	float top    = near * std::tan(DEG2RAD * 0.5f * fov) / zoom;
 	float height = 2.0f * top;
-	float width = aspect * height;
-	float left = -0.5f * width;
+	float width  = aspect * height;
+	float left   = -0.5f * width;
 
 	if (view && view->enabled) {
-		const ViewOffset& v = *view;
+		const ViewOffset &v = *view;
 		left += v.offsetX * width / v.fullWidth;
 		top -= v.offsetY * height / v.fullHeight;
 		width *= v.width / v.fullWidth;
@@ -85,11 +86,11 @@ void PerspectiveCamera::updateProjectionMatrix() {
 		left += near * skew / getFilmWidth();
 	}
 
-	float right = left + width;
+	float right  = left + width;
 	float bottom = top - height;
 
-	projectionMatrix = glm::frustum(left, right, bottom, top, near, far);
+	projectionMatrix        = glm::frustum(left, right, bottom, top, near, far);
 	projectionMatrixInverse = glm::inverse(projectionMatrix);
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

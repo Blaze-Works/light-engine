@@ -3,12 +3,12 @@
 #include <gl/ShaderProgram.hpp>
 #include <util/PathUtil.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-std::string ShaderLoader::shaderPath = "";
+std::string ShaderLoader::_shaderPath = "";
 
 void ShaderLoader::setShaderSource(std::string path) {
-	ShaderLoader::shaderPath = path;
+	ShaderLoader::_shaderPath = path;
 }
 
 GLuint ShaderLoader::compile(GLenum type, const char* source) {
@@ -28,10 +28,10 @@ GLuint ShaderLoader::compile(GLenum type, const char* source) {
 }
 
 ShaderProgram ShaderLoader::getShaderById(std::string id) {
-	std::string vertSrc = PathUtil::readResourceFileAsString(PathUtil::join(ShaderLoader::shaderPath, id + ".vert"));
-	std::string fragSrc = PathUtil::readResourceFileAsString(PathUtil::join(ShaderLoader::shaderPath, id + ".frag"));
+	std::string vertSrc = PathUtil::readResourceFileAsString(PathUtil::join(ShaderLoader::_shaderPath, id + ".vert"));
+	std::string fragSrc = PathUtil::readResourceFileAsString(PathUtil::join(ShaderLoader::_shaderPath, id + ".frag"));
 
 	return ShaderProgram(vertSrc, fragSrc);
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

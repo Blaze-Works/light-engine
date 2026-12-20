@@ -2,7 +2,7 @@
 #include <gl/ShaderProgram.hpp>
 #include <gl/ShaderPrograms.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 std::vector<ShaderProgram*> ShaderPrograms::ALL;
 
@@ -33,4 +33,4 @@ std::shared_ptr<ShaderProgram> ShaderPrograms::POSITION_TEX_COLOR = nullptr;
 std::shared_ptr<ShaderProgram> ShaderPrograms::POSITION_TEX_ALPHA = nullptr;
 std::shared_ptr<ShaderProgram> ShaderPrograms::PROJECTION         = nullptr;
 
-} // namespace blaze::lightEngine
+} // namespace bl

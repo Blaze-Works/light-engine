@@ -1,7 +1,7 @@
 #pragma once
 
-namespace blaze::lightEngine {
+namespace bl {
 
-int bootstrapMain(int argc, char** argv);
+int bootstrapMain(int argc, char **argv);
 
-} // namespace blaze::lightEngine;
+} // namespace bl

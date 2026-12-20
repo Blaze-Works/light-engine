@@ -7,30 +7,32 @@
 #include <memory>
 #include <string>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-class Material {
-public:
+struct Material {
 	std::string name;
-	glm::vec4 color{1.0f};
-	float opacity = 1.0f;
-	bool transparent = false;
-	bool depthTest = true;
-	bool depthWrite = true;
-	bool wireframe = false;
-	int side = 0;
+	glm::vec4   color{1.0f};
+	float       opacity     = 1.0f;
+	bool        transparent = false;
+	bool        depthTest   = true;
+	bool        depthWrite  = true;
+	bool        wireframe   = false;
+	int         side        = 0;
 
 	std::shared_ptr<Texture> map;
 
 	Material() = default;
-	explicit Material(const glm::vec4& color) : color(color) {}
-	explicit Material(Color& color) : color(color.getColor() / 255.0f) {}
+	explicit Material(const glm::vec4 &color)
+	    : color(color) {
+	}
+	explicit Material(Color &color)
+	    : color(color.color() / 255.0f) {
+	}
 	explicit Material(int argb) {
 		Color color(argb);
-		this->color = color.getColor() / 255.0f;
-		this->opacity = color.getAlpha() / 255.0f;;
+		this->color   = color.color() / 255.0f;
+		this->opacity = color.alpha() / 255.0f;
 	}
-
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

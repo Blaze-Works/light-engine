@@ -1,17 +1,15 @@
 #pragma once
 
-#include <cmath>
 #include <string>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 #define PI 3.14159265358979323846
 #define DEG2RAD PI / 180
 #define RAD2DEG 180 / PI
 #define EPSILON pow(2, -52);
 
-class MathUtils {
-public:
+struct MathUtils {
 	static std::string generateUUID();
 	static int sign(int x);
 	static double sign(double x);

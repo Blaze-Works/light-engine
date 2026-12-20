@@ -1,10 +1,10 @@
-#include <gl/glad.h>
 #include <gl/ShaderPrograms.hpp>
+#include <gl/glad.h>
 #include <render/DrawContext.hpp>
 #include <text/TextRenderer.hpp>
-#include <util/math/MathUtils.hpp>
 #include <util/Logger.hpp>
 #include <util/PathUtil.hpp>
+#include <util/math/MathUtils.hpp>
 
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
@@ -14,112 +14,116 @@
 #include <memory>
 #include <string>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-DrawContext::DrawContext(Window* window): window(window), path(), lineWidth(1), layer(0), debugTest(0) {}
+DrawContext::DrawContext(Window *window)
+    : _debugTest(0), _layer(0), _lineWidth(1), _window(window), _path() {
+}
 
 void DrawContext::init() {
 	GLuint vao;
 	glGenVertexArrays(1, &vao);
-	this->vao = vao;
+	_vao = vao;
 
 	GLuint textureVao;
 	glGenVertexArrays(1, &textureVao);
-	this->textureVao = textureVao;
+	_textureVao = textureVao;
 
 	GLuint vbo;
 	glGenBuffers(1, &vbo);
-	this->vbo = vbo;
+	_vbo = vbo;
 
 	this->setupShaderProgram();
 }
 
 void DrawContext::beginPath() {
-	this->path = ShapePath();
+	_path = ShapePath();
 }
 
 ShapePath DrawContext::moveTo(float x, float y) {
-	return this->path.moveTo(x, y);
+	return _path.moveTo(x, y);
 }
 
 ShapePath DrawContext::lineTo(float x, float y) {
-	return this->path.lineTo(x, y);
+	return _path.lineTo(x, y);
 }
 
 void DrawContext::endPath() {
-	this->path.endPath();
+	_path.endPath();
 }
 
-Window* DrawContext::getWindow() {
-	return this->window;
+Window *DrawContext::window() {
+	return _window;
 }
 
 void DrawContext::stroke(int r, int g, int b, int a) {
-	this->shader->bind();
-	this->shader->setUniform("uColor", (float) r / 255, (float) g / 255, (float) b / 255, (float) a / 255);
-	glBindVertexArray(this->vao);
-	glBindBuffer(GL_ARRAY_BUFFER, this->vbo);
+	_shader->bind();
+	_shader->setUniform("uColor", (float)r / 255, (float)g / 255, (float)b / 255, (float)a / 255);
+	glBindVertexArray(_vao);
+	glBindBuffer(GL_ARRAY_BUFFER, _vbo);
 
-	glBufferData(GL_ARRAY_BUFFER, this->path.getBufferSize(), this->path.vertexData(), GL_STREAM_DRAW);
-	glDrawArrays(GL_LINE_LOOP, 0, this->path.getVertexCount());
+	glBufferData(GL_ARRAY_BUFFER, _path.getBufferSize(), _path.vertexData(), GL_STREAM_DRAW);
+	glDrawArrays(GL_LINE_LOOP, 0, _path.getVertexCount());
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 
 	this->endPath();
-	this->shader->unbind();
+	_shader->unbind();
 }
 
 void DrawContext::fill(int r, int g, int b, int a) {
-	this->shader->bind();
-	this->shader->setUniform("uColor", (float) r / 255, (float) g / 255, (float) b / 255, (float) a / 255);
+	_shader->bind();
+	_shader->setUniform("uColor", (float)r / 255, (float)g / 255, (float)b / 255, (float)a / 255);
 
 	glEnable(GL_BLEND);
 	glDepthFunc(GL_LEQUAL);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-	glBindVertexArray(this->vao);
-	glBindBuffer(GL_ARRAY_BUFFER, this->vbo);
+	glBindVertexArray(_vao);
+	glBindBuffer(GL_ARRAY_BUFFER, _vbo);
 
-	glBufferData(GL_ARRAY_BUFFER, this->path.getBufferSize(), this->path.vertexData(), GL_STREAM_DRAW);
-	glDrawArrays(GL_TRIANGLE_FAN, 0, this->path.getVertexCount());
+	glBufferData(GL_ARRAY_BUFFER, _path.getBufferSize(), _path.vertexData(), GL_STREAM_DRAW);
+	glDrawArrays(GL_TRIANGLE_FAN, 0, _path.getVertexCount());
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 
 	this->endPath();
-	this->shader->unbind();
+	_shader->unbind();
 }
 
-float DrawContext::getLineWidth() {
-	return this->lineWidth;
+float DrawContext::lineWidth() {
+	return _lineWidth;
 }
 
-int DrawContext::getLayer() {
-	return this->layer;
+int DrawContext::layer() {
+	return _layer;
 }
 
-void DrawContext::setLineWidth(float lineWidth) {
-	this->lineWidth = lineWidth;
-	glLineWidth(lineWidth);
+void DrawContext::lineWidth(float lineWidth) {
+	_lineWidth = lineWidth;
+	glLineWidth(_lineWidth);
 }
 
-void DrawContext::setLayer(int layer) {
-	this->layer = layer;
-	float depth = 1.0f - (layer * 0.1f);
+void DrawContext::layer(int layer) {
+	_layer = layer;
+	float depth = 1.0f - (_layer * 0.1f);
 	glDepthRange(depth, depth);
 }
 
 void DrawContext::setTransparent(bool transparent) {
-	if (transparent) glDepthMask(GL_FALSE);
-	else glDepthMask(GL_TRUE);
+	if (transparent)
+		glDepthMask(GL_FALSE);
+	else
+		glDepthMask(GL_TRUE);
 }
 
-void DrawContext::loadFont(const std::string& path, int size, bool antiAlias) {
+void DrawContext::loadFont(const std::string &path, int size, bool antiAlias) {
 	this->setTextRenderer(std::make_unique<TextRenderer>(path, size, antiAlias));
 }
 
-void DrawContext::loadDebugFont(const std::string& path, int size, bool antiAlias) {
+void DrawContext::loadDebugFont(const std::string &path, int size, bool antiAlias) {
 	this->setDebugTextRenderer(std::make_unique<TextRenderer>(path, size, antiAlias));
 }
 
@@ -146,114 +150,225 @@ void DrawContext::drawLine(float x1, float x2, float y1, float y2, int r, int g,
 	this->stroke(r, g, b, a);
 }
 
-void DrawContext::drawTextureRegion(Texture& texture, float x, float y, int regX, int regY, int regWidth, int regHeight, int r, int g, int b, int a, bool flipped) {
+void DrawContext::drawTextureRegion(Texture &texture, float x, float y, int regX, int regY, int regWidth, int regHeight, int r, int g, int b, int a, bool flipped) {
 	float x2 = x + regWidth;
 	float y2 = y + regHeight;
 
-	float s1 = (float) regX / texture.getWidth();
-	float t1 = (float) regY / texture.getHeight();
-	float s2 = (float) (regX + regWidth) / texture.getWidth();
-	float t2 = (float) (regY + regHeight) / texture.getHeight();
+	float s1 = (float)regX / texture.width();
+	float t1 = (float)regY / texture.height();
+	float s2 = (float)(regX + regWidth) / texture.width();
+	float t2 = (float)(regY + regHeight) / texture.height();
 
-	if (flipped) this->drawTextureRegion(texture, x, y, x2, y2, s1, t1, s2, t2, r, g, b, a);
-	else this->drawTextureRegion(texture, x, y, x2, y2, s1, (1.0f - t2), s2, (1.0f - t1), r, g, b, a);
+	if (flipped)
+		this->drawTextureRegion(texture, x, y, x2, y2, s1, t1, s2, t2, r, g, b, a);
+	else
+		this->drawTextureRegion(texture, x, y, x2, y2, s1, (1.0f - t2), s2, (1.0f - t1), r, g, b, a);
 }
 
-void DrawContext::drawTextureRegion(Texture& texture, float x1, float y1, float x2, float y2, float s1, float t1, float s2, float t2, int r, int g, int b, int a) {
+void DrawContext::drawTextureRegion(Texture &texture, float x1, float y1, float x2, float y2, float s1, float t1, float s2, float t2, int r, int g, int b, int a) {
 	float vertices[24] = {
-		x1, y1, s1, t2,
-		x1, y2, s1, t1,
-		x2, y2, s2, t1,
+	    x1,
+	    y1,
+	    s1,
+	    t2,
+	    x1,
+	    y2,
+	    s1,
+	    t1,
+	    x2,
+	    y2,
+	    s2,
+	    t1,
 
-		x2, y2, s2, t1,
-		x2, y1, s2, t2,
-		x1, y1, s1, t2,
+	    x2,
+	    y2,
+	    s2,
+	    t1,
+	    x2,
+	    y1,
+	    s2,
+	    t2,
+	    x1,
+	    y1,
+	    s1,
+	    t2,
 	};
 
 	this->drawTextureBatch(texture, vertices, 24, r, g, b, a);
 }
 
-void DrawContext::drawTextureBatch(Texture& texture, const std::vector<float>& vertices, int argb) {
+void DrawContext::drawTextureBatch(Texture &texture, const std::vector<float> &vertices, int argb) {
 	this->drawTextureBatch(texture, vertices.data(), vertices.size(), argb);
 }
 
-void DrawContext::drawTextureBatch(Texture& texture, const std::vector<float>& vertices, int r, int g, int b, int a) {
+void DrawContext::drawTextureBatch(Texture &texture, const std::vector<float> &vertices, int r, int g, int b, int a) {
 	this->drawTextureBatch(texture, vertices.data(), vertices.size(), r, g, b, a);
 }
 
-void DrawContext::drawTextureBatch(Texture& texture, const float* vertices, size_t count, int r, int g, int b, int a) {
-	if (count == 0) return;
+void DrawContext::drawTextureBatch(Texture &texture, const float *vertices, size_t count, int r, int g, int b, int a) {
+	if (count == 0)
+		return;
 
-	if (this->textureBatchTextureId != texture.id ||
-		this->textureBatchR != r ||
-		this->textureBatchG != g ||
-		this->textureBatchB != b ||
-		this->textureBatchA != a) {
+	if (_solidBatchActive)
+		this->flushSolidBatch();
+
+	if (_textureBatchTextureId != texture.id ||
+	    _textureBatchR != r ||
+	    _textureBatchG != g ||
+	    _textureBatchB != b ||
+	    _textureBatchA != a) {
 		this->flushTextureBatch();
-		this->textureBatchTextureId = texture.id;
-		this->textureBatchR = r;
-		this->textureBatchG = g;
-		this->textureBatchB = b;
-		this->textureBatchA = a;
+		_textureBatchTextureId = texture.id;
+		_textureBatchR         = r;
+		_textureBatchG         = g;
+		_textureBatchB         = b;
+		_textureBatchA         = a;
 	}
 
 	const size_t maxVertices = 4 * 6 * 2048;
-	if (this->textureVertices.size() + count > maxVertices) {
+	if (_textureVertices.size() + count > maxVertices) {
 		this->flushTextureBatch();
-		this->textureBatchTextureId = texture.id;
-		this->textureBatchR = r;
-		this->textureBatchG = g;
-		this->textureBatchB = b;
-		this->textureBatchA = a;
+		_textureBatchTextureId = texture.id;
+		_textureBatchR         = r;
+		_textureBatchG         = g;
+		_textureBatchB         = b;
+		_textureBatchA         = a;
 	}
 
-	this->textureVertices.insert(this->textureVertices.end(), vertices, vertices + count);
+	_textureVertices.insert(_textureVertices.end(), vertices, vertices + count);
 }
 
 void DrawContext::flushTextureBatch() {
-	if (this->textureVertices.empty() || this->textureBatchTextureId == 0) {
-		this->textureVertices.clear();
-		this->textureBatchTextureId = 0;
+	if (_textureVertices.empty() || _textureBatchTextureId == 0) {
+		_textureVertices.clear();
+		_textureBatchTextureId = 0;
 		return;
 	}
 
-	this->textureShader->bind();
-	this->textureShader->setUniform("uColor", (float)this->textureBatchR / 255.0f, (float)this->textureBatchG / 255.0f, (float)this->textureBatchB / 255.0f, (float)this->textureBatchA / 255.0f);
+	_textureShader->bind();
+	_textureShader->setUniform("uColor", (float)_textureBatchR / 255.0f, (float)_textureBatchG / 255.0f, (float)_textureBatchB / 255.0f, (float)_textureBatchA / 255.0f);
 	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, this->textureBatchTextureId);
+	glBindTexture(GL_TEXTURE_2D, _textureBatchTextureId);
 
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-	glBindVertexArray(this->textureVao);
-	glBindBuffer(GL_ARRAY_BUFFER, this->vbo);
-	glBufferData(GL_ARRAY_BUFFER, this->textureVertices.size() * sizeof(float), this->textureVertices.data(), GL_DYNAMIC_DRAW);
+	glBindVertexArray(_textureVao);
+	glBindBuffer(GL_ARRAY_BUFFER, _vbo);
+	glBufferData(GL_ARRAY_BUFFER, _textureVertices.size() * sizeof(float), _textureVertices.data(), GL_DYNAMIC_DRAW);
 
-	GLsizei totalVertices = static_cast<GLsizei>(this->textureVertices.size() / 4);
+	GLsizei totalVertices = static_cast<GLsizei>(_textureVertices.size() / 4);
 	glDrawArrays(GL_TRIANGLES, 0, totalVertices);
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 	glBindTexture(GL_TEXTURE_2D, 0);
-	this->textureShader->unbind();
+	_textureShader->unbind();
 
-	this->textureVertices.clear();
-	this->textureBatchTextureId = 0;
+	_textureVertices.clear();
+	_textureBatchTextureId = 0;
 }
 
-void DrawContext::drawTexture(Texture& texture, float x, float y, float u0, float v0, float u1, float v1, int r, int g, int b, int a) {
-	this->drawTexture(texture, x, y, texture.getWidth(), texture.getHeight(), u0, v0, u1, v1, r, g, b, a);
+void DrawContext::drawSolidBatch(const float *vertices, size_t count, int r, int g, int b, int a) {
+	if (count == 0)
+		return;
+	if (_textureBatchTextureId != 0)
+		this->flushTextureBatch();
+
+	if (!_solidBatchActive ||
+	    _solidBatchR != r ||
+	    _solidBatchG != g ||
+	    _solidBatchB != b ||
+	    _solidBatchA != a) {
+		this->flushSolidBatch();
+		_solidBatchR      = r;
+		_solidBatchG      = g;
+		_solidBatchB      = b;
+		_solidBatchA      = a;
+		_solidBatchActive = true;
+	}
+
+	const size_t maxFloats = 2 * 6 * 2048;
+	if (_solidVertices.size() + count > maxFloats) {
+		this->flushSolidBatch();
+		_solidBatchR      = r;
+		_solidBatchG      = g;
+		_solidBatchB      = b;
+		_solidBatchA      = a;
+		_solidBatchActive = true;
+	}
+
+	_solidVertices.insert(_solidVertices.end(), vertices, vertices + count);
 }
 
-void DrawContext::drawTexture(Texture& texture, float x, float y, float width, float height, float u0, float v0, float u1, float v1, int r, int g, int b, int a) {
-	float buffer[24] =  {
-		x, y, u0, v1,
-		x, y + height, u0, v0,
-		x + width, y + height, u1, v0,
+void DrawContext::flushSolidBatch() {
+	if (_solidVertices.empty() || !_solidBatchActive) {
+		_solidVertices.clear();
+		_solidBatchActive = false;
+		return;
+	}
 
-		x + width, y + height, u1, v0,
-		x + width, y, u1, v1,
-		x, y, u0, v1,
+	_shader->bind();
+	_shader->setUniform("uColor",
+	                         (float)_solidBatchR / 255.0f,
+	                         (float)_solidBatchG / 255.0f,
+	                         (float)_solidBatchB / 255.0f,
+	                         (float)_solidBatchA / 255.0f);
+
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+	glBindVertexArray(_vao);
+	glBindBuffer(GL_ARRAY_BUFFER, _vbo);
+	glBufferData(GL_ARRAY_BUFFER, _solidVertices.size() * sizeof(float), _solidVertices.data(), GL_DYNAMIC_DRAW);
+
+	GLsizei totalVertices = static_cast<GLsizei>(_solidVertices.size() / 2);
+	glDrawArrays(GL_TRIANGLES, 0, totalVertices);
+
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glBindVertexArray(0);
+	_shader->unbind();
+
+	_solidVertices.clear();
+	_solidBatchActive = false;
+}
+
+void DrawContext::flushAllBatches() {
+	this->flushSolidBatch();
+	this->flushTextureBatch();
+}
+
+void DrawContext::drawTexture(Texture &texture, float x, float y, float u0, float v0, float u1, float v1, int r, int g, int b, int a) {
+	this->drawTexture(texture, x, y, texture.width(), texture.height(), u0, v0, u1, v1, r, g, b, a);
+}
+
+void DrawContext::drawTexture(Texture &texture, float x, float y, float width, float height, float u0, float v0, float u1, float v1, int r, int g, int b, int a) {
+	float buffer[24] = {
+	    x,
+	    y,
+	    u0,
+	    v1,
+	    x,
+	    y + height,
+	    u0,
+	    v0,
+	    x + width,
+	    y + height,
+	    u1,
+	    v0,
+
+	    x + width,
+	    y + height,
+	    u1,
+	    v0,
+	    x + width,
+	    y,
+	    u1,
+	    v1,
+	    x,
+	    y,
+	    u0,
+	    v1,
 	};
 
 	this->drawTextureBatch(texture, buffer, 24, r, g, b, a);
@@ -276,12 +391,12 @@ void DrawContext::drawQuad(float x, float y, float width, float height, int r, i
 
 void DrawContext::drawBorder(float x, float y, float width, float height, int r, int g, int b, int a, float spacing, float stroke) {
 	float hStroke = stroke / 2;
-	float x1 = x - spacing - hStroke;
-	float x2 = x + width + spacing + hStroke;
-	float y1 = y - spacing - hStroke;
-	float y2 = y + height + spacing + hStroke;
+	float x1      = x - spacing - hStroke;
+	float x2      = x + width + spacing + hStroke;
+	float y1      = y - spacing - hStroke;
+	float y2      = y + height + spacing + hStroke;
 
-	this->setLineWidth(stroke);
+	this->lineWidth(stroke);
 	this->drawHorizontalLine(x1, x2, y1, r, g, b, a);
 	this->drawHorizontalLine(x1, x2, y2, r, g, b, a);
 	this->drawVerticalLine(x1, y1, y2, r, g, b, a);
@@ -289,146 +404,155 @@ void DrawContext::drawBorder(float x, float y, float width, float height, int r,
 }
 
 void DrawContext::drawCircleWithBorder(float cx, float cy, float radius, int segments, int r, int g, int b, int a, bool fill, float spacing, float stroke, int rStroke, int gStroke, int bStroke, int aStroke) {
-	this->setLineWidth(stroke);
+	this->lineWidth(stroke);
 	this->drawCircle(cx, cy, radius + spacing, segments, rStroke, gStroke, bStroke, aStroke, false);
 	this->drawCircle(cx, cy, radius, segments, r, g, b, a, fill);
 }
 
 void DrawContext::drawCircle(float cx, float cy, float radius, int segments, int r, int g, int b, int a, bool fill) {
-	this->shader->bind();
-	this->shader->setUniform("uColor", (float) r / 255, (float) g / 255, (float) b / 255, (float) a / 255);
+	_shader->bind();
+	_shader->setUniform("uColor", (float)r / 255, (float)g / 255, (float)b / 255, (float)a / 255);
 
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-	glBindVertexArray(this->vao);
-	glBindBuffer(GL_ARRAY_BUFFER, this->vbo);
+	glBindVertexArray(_vao);
+	glBindBuffer(GL_ARRAY_BUFFER, _vbo);
 
 	this->beginPath();
-	if (fill) this->moveTo(cx, cy);
+	if (fill)
+		this->moveTo(cx, cy);
 
 	for (int i = 0; i <= segments; i++) {
 		float angle = 2.0f * PI * float(segments - i) / float(segments);
-		float px = cx + std::cos(angle) * radius;
-		float py = cy + std::sin(angle) * radius;
+		float px    = cx + std::cos(angle) * radius;
+		float py    = cy + std::sin(angle) * radius;
 		this->lineTo(px, py);
 	}
 
-	glBufferData(GL_ARRAY_BUFFER, this->path.getBufferSize(), this->path.vertexData(), GL_STATIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, _path.getBufferSize(), _path.vertexData(), GL_STATIC_DRAW);
 
-	if (fill) glDrawArrays(GL_TRIANGLE_FAN, 0, this->path.getVertexCount());
-	else glDrawArrays(GL_LINE_LOOP, 0, this->path.getVertexCount());
+	if (fill)
+		glDrawArrays(GL_TRIANGLE_FAN, 0, _path.getVertexCount());
+	else
+		glDrawArrays(GL_LINE_LOOP, 0, _path.getVertexCount());
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 	glBindVertexArray(0);
 
 	this->endPath();
-	this->shader->unbind();
+	_shader->unbind();
 }
 
-void DrawContext::drawText(float x, float y, const std::string& text, int r, int g, int b, int a) {
-	if (text.empty()) return;
+void DrawContext::drawText(float x, float y, const std::string &text, int r, int g, int b, int a) {
+	if (text.empty())
+		return;
 	this->textRenderer->drawText(this, text, x, y, r, g, b, a);
 }
 
-void DrawContext::drawCenteredText(float x, float y, const std::string& text, int r, int g, int b, int a) {
-	this->drawText(x - (float) this->textRenderer->getWidth(text) / 2, y, text, r, g, b, a);
+void DrawContext::drawCenteredText(float x, float y, const std::string &text, int r, int g, int b, int a) {
+	this->drawText(x - (float)this->textRenderer->width(text) / 2, y, text, r, g, b, a);
 }
 
-void DrawContext::drawTextWithShadow(float x, float y, const std::string& text, int r, int g, int b, int a) {
-	if (text.empty()) return;
+void DrawContext::drawTextWithShadow(float x, float y, const std::string &text, int r, int g, int b, int a) {
+	if (text.empty())
+		return;
 	this->textRenderer->drawText(this, text, x, y, r, g, b, a, true);
 }
 
-void DrawContext::drawCenteredTextWithShadow(float x, float y, const std::string& text, int r, int g, int b, int a) {
-	if (text.empty()) return;
-	this->textRenderer->drawText(this, text, x - (float) this->textRenderer->getWidth(text) / 2, y, r, g, b, a, true);
+void DrawContext::drawCenteredTextWithShadow(float x, float y, const std::string &text, int r, int g, int b, int a) {
+	if (text.empty())
+		return;
+	this->textRenderer->drawText(this, text, x - (float)this->textRenderer->width(text) / 2, y, r, g, b, a, true);
 }
 
 float DrawContext::getTextWidth(std::string text) {
-	return this->textRenderer->getWidth(text);
+	return this->textRenderer->width(text);
 }
 
 float DrawContext::getTextHeight(std::string text) {
-	return this->textRenderer->getHeight(text);
+	return this->textRenderer->height(text);
 }
 
-void DrawContext::drawDebugText(float x, float y, const std::string& text, int r, int g, int b, int a) {
-	if (text.empty()) return;
+void DrawContext::drawDebugText(float x, float y, const std::string &text, int r, int g, int b, int a) {
+	if (text.empty())
+		return;
 	this->debugTextRenderer->drawText(this, text, x, y, r, g, b, a);
 }
 
-void DrawContext::drawCenteredDebugText(float x, float y, const std::string& text, int r, int g, int b, int a) {
-	this->drawDebugText(x - (float) this->debugTextRenderer->getWidth(text) / 2, y, text, r, g, b, a);
+void DrawContext::drawCenteredDebugText(float x, float y, const std::string &text, int r, int g, int b, int a) {
+	this->drawDebugText(x - (float)this->debugTextRenderer->width(text) / 2, y, text, r, g, b, a);
 }
 
-void DrawContext::drawDebugTextWithShadow(float x, float y, const std::string& text, int r, int g, int b, int a) {
-	if (text.empty()) return;
+void DrawContext::drawDebugTextWithShadow(float x, float y, const std::string &text, int r, int g, int b, int a) {
+	if (text.empty())
+		return;
 	this->debugTextRenderer->drawText(this, text, x, y, r, g, b, a, true);
 }
 
-void DrawContext::drawCenteredDebugTextWithShadow(float x, float y, const std::string& text, int r, int g, int b, int a) {
-	if (text.empty()) return;
-	this->debugTextRenderer->drawText(this, text, x - (float) this->debugTextRenderer->getWidth(text) / 2, y, r, g, b, a, true);
+void DrawContext::drawCenteredDebugTextWithShadow(float x, float y, const std::string &text, int r, int g, int b, int a) {
+	if (text.empty())
+		return;
+	this->debugTextRenderer->drawText(this, text, x - (float)this->debugTextRenderer->width(text) / 2, y, r, g, b, a, true);
 }
 
 float DrawContext::getDebugTextWidth(std::string text) {
-	return this->debugTextRenderer->getWidth(text);
+	return this->debugTextRenderer->width(text);
 }
 
 float DrawContext::getDebugTextHeight(std::string text) {
-	return this->debugTextRenderer->getHeight(text);
+	return this->debugTextRenderer->height(text);
 }
 
 void DrawContext::specifyTextureAttributes() {
-	this->textureShader->enableVertexAttribute(0);
-	this->textureShader->pointVertexAttribute(0, 2, 4 * sizeof(float),(void*)0);
+	_textureShader->enableVertexAttribute(0);
+	_textureShader->pointVertexAttribute(0, 2, 4 * sizeof(float), (void *)0);
 
-	this->textureShader->enableVertexAttribute(1);
-	this->textureShader->pointVertexAttribute(1, 2, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+	_textureShader->enableVertexAttribute(1);
+	_textureShader->pointVertexAttribute(1, 2, 4 * sizeof(float), (void *)(2 * sizeof(float)));
 }
 
 void DrawContext::specifyVertexAttributes() {
-	this->shader->enableVertexAttribute(0);
-	this->shader->pointVertexAttribute(0, 2, 2 * sizeof(float), 0);
+	_shader->enableVertexAttribute(0);
+	_shader->pointVertexAttribute(0, 2, 2 * sizeof(float), 0);
 }
 
 void DrawContext::setupShaderProgram() {
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-	this->shader = ShaderPrograms::POSITION;
-	this->textureShader = ShaderPrograms::POSITION_TEX;
+	_shader        = ShaderPrograms::POSITION;
+	_textureShader = ShaderPrograms::POSITION_TEX;
 
-	glBindBuffer(GL_ARRAY_BUFFER, this->vbo);
+	glBindBuffer(GL_ARRAY_BUFFER, _vbo);
 
-	glBindVertexArray(this->vao);
+	glBindVertexArray(_vao);
 	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void *)0);
 	glBindVertexArray(0);
 
-	glBindVertexArray(this->textureVao);
+	glBindVertexArray(_textureVao);
 	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)0);
 	glEnableVertexAttribArray(1);
-	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+	glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *)(2 * sizeof(float)));
 	glBindVertexArray(0);
 
 	int width, height;
-	glfwGetFramebufferSize(this->window->getHandle(), &width, &height);
+	glfwGetFramebufferSize(_window->handle(), &width, &height);
 	glm::mat4 proj = glm::ortho(0.f, static_cast<float>(width), static_cast<float>(height), 0.0f, -1.0f, 1.0f);
 
-	if (this->shader) {
-		this->shader->bind();
-		this->shader->setUniform("uProjection", proj);
-		this->shader->unbind();
+	if (_shader) {
+		_shader->bind();
+		_shader->setUniform("uProjection", proj);
+		_shader->unbind();
 	}
 
-	if (this->textureShader) {
-		this->textureShader->bind();
-		this->textureShader->setUniform("uProjection", proj);
-		this->textureShader->setUniform("uTexture", 0);
-		this->textureShader->unbind();
+	if (_textureShader) {
+		_textureShader->bind();
+		_textureShader->setUniform("uProjection", proj);
+		_textureShader->setUniform("uTexture", 0);
+		_textureShader->unbind();
 	}
 
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -437,14 +561,13 @@ void DrawContext::setupShaderProgram() {
 void DrawContext::setProjection(int width, int height) {
 	glm::mat4 proj = glm::ortho(0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, -1.0f, 1.0f);
 
-	this->shader->bind();
-	this->shader->setUniform("uProjection", proj);
-	this->shader->unbind();
+	_shader->bind();
+	_shader->setUniform("uProjection", proj);
+	_shader->unbind();
 
-	this->textureShader->bind();
-	this->textureShader->setUniform("uProjection", proj);
-	this->textureShader->unbind();
+	_textureShader->bind();
+	_textureShader->setUniform("uProjection", proj);
+	_textureShader->unbind();
 }
 
-}
-
+} // namespace bl

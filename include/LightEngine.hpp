@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <string>
 #include <thread>
@@ -10,110 +11,130 @@
 #include <gl/WindowFramebuffer.hpp>
 #include <gui/navigation/GuiNavigationType.hpp>
 #include <gui/screen/Screen.hpp>
+#include <render/AntiAliasing.hpp>
 #include <render/DrawContext.hpp>
 #include <util/Window.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-using RenderCallback = std::function<void(DrawContext&, int, int, float)>;
+using RenderCallback = std::function<void(DrawContext &, int, int, float)>;
 using UpdateCallback = std::function<void(float)>;
 
-class LightEngine: public WindowEventHandler {
+class LightEngine : public WindowEventHandler {
 
-public:
+  public:
 	explicit LightEngine(RunArgs runArgs = RunArgs());
 
 	const std::string runDirectory;
 
-	void initialize();
-	void sync(int targetRate, double& lastTime, Timer& timer);
-	bool getFullscreen();
-	void setFullscreen(bool fullscreen);
-	bool getEnableVsync();
-	int getMaxFPS();
-	int getMaxUPS();
-	void setMaxFPS(int fps);
-	void setMaxUPS(int ups);
-	std::string getWindowTitle();
-	void setWindowTitle(std::string title);
-	std::shared_ptr<WindowFramebuffer> getFramebuffer();
-	std::shared_ptr<DrawContext> getDrawContext();
-	bool forcesUnicodeFont() const;
-	int getFramerateLimit();
-	void onResolutionChanged();
-	bool is64Bit();
-	std::thread::id getThread();
-	bool isWindowFocused();
-	void onWindowFocusChanged(bool focused);
-	bool isCursorEntered();
-	void onCursorEnterChanged();
-	void onCursorPosChanged();
-	const Window& getWindow() const;
-	Window& getWindow();
-	const GuiNavigationType getNavigationType();
-	static void onMouseDown(int button, double xpos, double ypos);
-	static void onMouseUp(int button, double xpos, double ypos);
-	void stop();
-	void close();
-	void run();
-	int addRenderCallback(RenderCallback cb);
-	void removeRenderCallback(int i);
-	int addUpdateCallback(UpdateCallback cb);
-	void removeTickCallback(int i);
-	void scheduleStop();
-	void setScreen(std::unique_ptr<Screen> screen);
-	void pushScreen(std::unique_ptr<Screen> screen);
-	void popScreen();
-	Screen* getScreen() const;
-	size_t getScreenStackSize() const;
-	[[nodiscard]] bool isRunning() const noexcept;
-	void shouldRenderAsync(bool bl);
-	double getTime();
-	void setShaderSource(std::string path);
+	void                               initialize();
+	void                               sync(int targetRate, double &lastTime, Timer &timer);
+	bool                               getFullscreen();
+	void                               setFullscreen(bool fullscreen);
+	bool                               getEnableVsync();
+	int                                getFPS();
+	int                                getUPS();
+	int                                getMaxFPS();
+	int                                getMaxUPS();
+	void                               setMaxFPS(int fps);
+	void                               setMaxUPS(int ups);
+	std::string                        getWindowTitle();
+	void                               setWindowTitle(std::string title);
+	std::shared_ptr<WindowFramebuffer> framebuffer();
+	std::shared_ptr<DrawContext>       drawContext();
+	bool                               forcesUnicodeFont() const;
+	int                                framerateLimit();
+	void                               onResolutionChanged();
+	bool                               is64Bit();
+	std::thread::id                    getThread();
+	bool                               isWindowFocused();
+	void                               onWindowFocusChanged(bool focused);
+	bool                               isCursorEntered();
+	void                               onCursorEnterChanged();
+	void                               onCursorPosChanged();
+	const Window                      &window() const;
+	Window                            &window();
+	GuiNavigationType                  getNavigationType();
+	static void                        onMouseDown(int button, double xpos, double ypos);
+	static void                        onMouseUp(int button, double xpos, double ypos);
+	void                               stop();
+	void                               close();
+	void                               run();
+	int                                addRenderCallback(RenderCallback cb);
+	void                               removeRenderCallback(int i);
+	int                                addUpdateCallback(UpdateCallback cb);
+	void                               removeTickCallback(int i);
+	void                               scheduleStop();
+	void                               screen(std::unique_ptr<Screen> screen);
+	void                               pushScreen(std::unique_ptr<Screen> screen);
+	void                               popScreen();
+	Screen                            *screen() const;
+	size_t                             screenStackSize() const;
+	[[nodiscard]] bool                 isRunning() const noexcept;
+	void                               shouldRenderAsync(bool bl);
+	double                             timer();
+	void                               shaderSource(std::string path);
 
-	static LightEngine& getInstance() noexcept;
+	AntiAliasing &antiAliasing() {
+		return _antiAliasing;
+	}
+	const AntiAliasing &antiAliasing() const {
+		return _antiAliasing;
+	}
+	void   setAAMode(AAMode mode);
+	void   setMSAASamples(int samples);
+	AAMode getAAMode() const {
+		return _antiAliasing.mode();
+	}
+	void beginSceneAA(Camera *camera = nullptr);
+	void endSceneAA();
 
-private:
+	static LightEngine &instance() noexcept;
+
+  private:
 	void update(float delta);
 	void render(float delta);
-	void runUpdateLoop(Timer& timer);
+	void runUpdateLoop();
 	void runSingleThread();
 	void runMultiThread();
-	void drawDebug(float delta);
+	void drawDebug(float deltaFPS, float deltaUPS);
+	void presentFrame();
 
-	RunArgs runArgs;
-	Window window;
-	std::shared_ptr<WindowFramebuffer> framebuffer;
-	std::shared_ptr<DrawContext> drawContext;
-	std::vector<std::unique_ptr<Screen>> screenStack;
+	RunArgs                              _runArgs;
+	Window                               _window;
+	std::shared_ptr<WindowFramebuffer>   _framebuffer;
+	std::shared_ptr<DrawContext>         _drawContext;
+	std::vector<std::unique_ptr<Screen>> _screenStack;
+	AntiAliasing                         _antiAliasing;
+	bool                                 _sceneAAActive_ = false;
 
-	const bool _is64Bit;
-	bool running;
-	bool checkIs64Bit();
-	bool windowFocused;
-	bool shouldStop;
-	bool isFullscreen;
-	bool cursorEntered;
-	bool renderAsync = false;
-	double mouseX = 0.0;
-	double mouseY = 0.0;
-	int targetFPS = 60;
-	int targetUPS = 20;
+	const bool         _is64Bit;
+	std::atomic<bool>  _running;
+	std::atomic<float> _lastUpdateDelta{0.0f};
+	bool               checkIs64Bit();
+	bool               _windowFocused;
+	std::atomic<bool>  _shouldStop;
+	bool               _isFullscreen;
+	bool               _cursorEntered;
+	bool               _renderAsync = false;
+	double             _mouseX      = 0.0;
+	double             _mouseY      = 0.0;
+	int                _targetFPS   = -1;
+	int                _targetUPS   = 20;
 
-	int renderCallback = 0;
-	int updateCallback = 0;
-	std::map<int, RenderCallback> renderCallbacks;
-	std::map<int, UpdateCallback> updateCallbacks;
+	int                           _renderCallback = 0;
+	int                           _updateCallback = 0;
+	std::map<int, RenderCallback> _renderCallbacks;
+	std::map<int, UpdateCallback> _updateCallbacks;
 
-	int maxFPS = 0;
-	int avgFPS = 0;
-	int minFPS = 0;
-	int frames = 0;
-	static LightEngine* instance;
+	int                 _maxFPS = 0;
+	int                 _avgFPS = 0;
+	int                 _minFPS = 0;
+	int                 _frames = 0;
+	static LightEngine *_instance;
 
-protected:
-	Timer timer;
+  protected:
+	Timer _timer;
 };
 
-} // namespace blaze::lightEngine
-
+} // namespace bl

@@ -2,10 +2,10 @@
 
 #include <util/Time.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class Clock {
-public:
+  public:
 	Clock();
 	~Clock();
 
@@ -14,9 +14,8 @@ public:
 	Time restart();
 	long getTime();
 
-private:
-	long startTime;
-
+  private:
+	long _startTime;
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

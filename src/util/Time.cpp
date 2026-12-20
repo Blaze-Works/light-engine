@@ -1,13 +1,16 @@
 #include <util/Time.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-Time::Time(long microseconds): _microseconds(microseconds) {}
+Time::Time(long microseconds)
+    : _microseconds(microseconds) {
+}
 
-Time::~Time() {}
+Time::~Time() {
+}
 
 Time Time::seconds(float seconds) {
-	return Time((long) (seconds * 1000000.0f));
+	return Time((long)(seconds * 1000000.0f));
 }
 
 Time Time::milliseconds(long milliseconds) {
@@ -36,11 +39,11 @@ Time Time::operator-(Time other) {
 
 std::string Time::toString() {
 	long totalMicroseconds = this->_microseconds;
-	long seconds = totalMicroseconds / 1000000;
-	long milliseconds = (totalMicroseconds % 1000000) / 1000;
-	long microseconds = totalMicroseconds % 1000;
+	long seconds           = totalMicroseconds / 1000000;
+	long milliseconds      = (totalMicroseconds % 1000000) / 1000;
+	long microseconds      = totalMicroseconds % 1000;
 
 	return std::to_string(seconds) + "s " + std::to_string(milliseconds) + "ms " + std::to_string(microseconds) + "us";
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

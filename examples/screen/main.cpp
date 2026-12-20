@@ -3,14 +3,14 @@
 #include <input/Keyboard.hpp>
 #include <texture/TextureUtil.hpp>
 #include <util/PathUtil.hpp>
+
 #include <iostream>
 #include <memory>
 
-namespace bl = blaze::lightEngine;
-
 class PauseScreen : public bl::Screen {
-public:
-	PauseScreen() : Screen("Pause") {}
+  public:
+	PauseScreen() : Screen("Pause") {
+	}
 
 	void init() override {
 		this->addDrawableChild<bl::ButtonWidget>(350, 200, 160, 40, "Resume", [this](int) {
@@ -18,16 +18,17 @@ public:
 		});
 	}
 
-	void render(bl::DrawContext& ctx, int x, int y, float d) override {
-		Screen::render(ctx, x, y, d);
-		ctx.drawQuad(0, 0, this->engine->getWindow().getWidth(), this->engine->getWindow().getHeight(), 0x80000000);
+	void render(bl::DrawContext &ctx, int x, int y, float d) override {
+		ctx.drawQuad(0, 0, this->engine->window().width(), this->engine->window().height(), 0x80000000);
 		ctx.drawText(0, 0, "qwertyuiop", 0xFFFFFFFF);
+		Screen::render(ctx, x, y, d);
 	}
 };
 
 class TitleScreen : public bl::Screen {
-public:
-	TitleScreen() : Screen("Title") {}
+  public:
+	TitleScreen() : Screen("Title") {
+	}
 
 	void init() override {
 		this->addDrawableChild<bl::ButtonWidget>(150, 150, 160, 40, "Open Pause", [this](int) {
@@ -44,18 +45,20 @@ int main() {
 	bl::LightEngine engine;
 	engine.initialize();
 
-	engine.getDrawContext()->loadFont(bl::PathUtil::resolveResource("fonts/segoe.ttf"));
-	engine.setScreen(std::make_unique<TitleScreen>());
+	engine.drawContext()->loadFont(bl::PathUtil::resolveResource("fonts/segoe.ttf"));
+	engine.screen(std::make_unique<TitleScreen>());
 
-	engine.getWindow().onKeyUp([](int key) {
-		if (key == bl::Keyboard::Esc) bl::LightEngine::getInstance().scheduleStop();
+	engine.window().onKeyUp([](int key) {
+		if (key == bl::Keyboard::Esc)
+			bl::LightEngine::instance().scheduleStop();
 	});
 
 	engine.run();
 
 	if (!engine.isRunning()) {
-		std::cout << "engine shutdown ok" << std::endl;
+		std::cout << "engine shutdown ok\n";
 		return 0;
 	}
+
 	return 1;
 }

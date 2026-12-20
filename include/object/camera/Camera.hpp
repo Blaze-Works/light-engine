@@ -4,11 +4,10 @@
 
 #include <glm/glm.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-class Camera : public Object3D {
-public:
-	Camera();
+struct Camera : public Object3D {
+	Camera() = default;
 	~Camera() override = default;
 
 	glm::mat4 matrixWorldInverse{1.0f};
@@ -27,4 +26,4 @@ public:
 	const glm::mat4& getMatrixWorldInverse() const { return matrixWorldInverse; }
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

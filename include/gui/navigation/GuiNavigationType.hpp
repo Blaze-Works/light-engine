@@ -1,6 +1,6 @@
 #pragma once
 
-namespace blaze::lightEngine {
+namespace bl {
 
 enum class GuiNavigationType {
 	NONE,
@@ -12,4 +12,4 @@ enum class GuiNavigationType {
 bool isMouse(GuiNavigationType type);
 bool isKeyboard(GuiNavigationType type);
 
-} // namespace blaze::lightEngine
+} // namespace bl

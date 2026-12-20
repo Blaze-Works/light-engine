@@ -4,24 +4,28 @@
 #include <string>
 #include <vector>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-class BufferAttribute {
-public:
-	std::string name;
+struct BufferAttribute {
+	std::string        name;
 	std::vector<float> array;
-	int itemSize = 3;
-	bool normalized = false;
-	bool needsUpdate = false;
+	int                itemSize    = 3;
+	bool               normalized  = false;
+	bool               needsUpdate = false;
 
 	BufferAttribute() = default;
 
-	BufferAttribute(std::vector<float> data, int itemSize, bool normalized = false): array(std::move(data)), itemSize(itemSize), normalized(normalized) {}
+	BufferAttribute(std::vector<float> data, int itemSize, bool normalized = false)
+	    : array(std::move(data)), itemSize(itemSize), normalized(normalized) {
+	}
 
-	BufferAttribute(const float* data, size_t count, int itemSize, bool normalized = false): array(data, data + count), itemSize(itemSize), normalized(normalized) {}
+	BufferAttribute(const float *data, size_t count, int itemSize, bool normalized = false)
+	    : array(data, data + count), itemSize(itemSize), normalized(normalized) {
+	}
 
 	int count() const {
-		if (itemSize <= 0) return 0;
+		if (itemSize <= 0)
+			return 0;
 		return static_cast<int>(array.size()) / itemSize;
 	}
 
@@ -29,8 +33,12 @@ public:
 		return array.size() * sizeof(float);
 	}
 
-	const float* data() const { return array.data(); }
-	float* data() { return array.data(); }
+	const float *data() const {
+		return array.data();
+	}
+	float *data() {
+		return array.data();
+	}
 
 	glm::vec3 getXyz(int index) const {
 		int i = index * itemSize;
@@ -38,12 +46,13 @@ public:
 	}
 
 	void setXyz(int index, float x, float y, float z) {
-		int i = index * itemSize;
-		array[i] = x;
+		int i        = index * itemSize;
+		array[i]     = x;
 		array[i + 1] = y;
-		if (itemSize >= 3) array[i + 2] = z;
+		if (itemSize >= 3)
+			array[i + 2] = z;
 		needsUpdate = true;
 	}
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

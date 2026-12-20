@@ -1,7 +1,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 
-#include <texture/stb_image.h>
 #include <texture/TextureUtil.hpp>
+#include <texture/stb_image.h>
 #include <util/Logger.hpp>
 #include <util/PathUtil.hpp>
 
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 int TextureUtil::MAX_SUPPORTED_TEXTURE_SIZE = -1;
 
@@ -19,7 +19,7 @@ int TextureUtil::maxSupportedTextureSize() {
 		GLint i;
 		glGetIntegerv(3379, &i);
 
-		for(int j = fmax(32768, i); j >= 1024; j >>= 1) {
+		for (int j = fmax(32768, i); j >= 1024; j >>= 1) {
 			glTexImage2D(32868, 0, 6408, j, j, 0, 6408, 5121, NULL);
 			GLint k;
 			glGetTexLevelParameteriv(32868, 0, 4096, &k);
@@ -36,7 +36,7 @@ int TextureUtil::maxSupportedTextureSize() {
 	return MAX_SUPPORTED_TEXTURE_SIZE;
 }
 
-Texture TextureUtil::loadTexture(const std::string& path) {
+Texture TextureUtil::loadTexture(const std::string &path) {
 	std::ifstream file = PathUtil::readResourceFileAsStream(path);
 
 	std::streamsize size = file.tellg();
@@ -48,17 +48,17 @@ Texture TextureUtil::loadTexture(const std::string& path) {
 	}
 
 	file.close();
-	return TextureUtil::loadFromMemory(reinterpret_cast<const unsigned char*>(buffer.data()), static_cast<int>(buffer.size()));
+	return TextureUtil::loadFromMemory(reinterpret_cast<const unsigned char *>(buffer.data()), static_cast<int>(buffer.size()));
 }
 
-Texture TextureUtil::loadFromMemory(const unsigned char* data, int size, bool flipY) {
+Texture TextureUtil::loadFromMemory(const unsigned char *data, int size, bool flipY) {
 	stbi_set_flip_vertically_on_load(flipY);
 
-	int w = 0;
-	int h = 0;
+	int w        = 0;
+	int h        = 0;
 	int channels = 0;
 
-	unsigned char* image = stbi_load_from_memory(data, size, &w, &h, &channels, 4);
+	unsigned char *image = stbi_load_from_memory(data, size, &w, &h, &channels, 4);
 
 	if (image == nullptr) {
 		throw std::runtime_error("Failed to load image: " + std::string(stbi_failure_reason()));
@@ -70,17 +70,16 @@ Texture TextureUtil::loadFromMemory(const unsigned char* data, int size, bool fl
 	return texture;
 }
 
-
 GLuint TextureUtil::generateTextureId() {
 	GLuint tex;
 	glGenTextures(1, &tex);
 	return tex;
 }
 
-Texture TextureUtil::createTexture(int width, int height, unsigned char* buffer) {
+Texture TextureUtil::createTexture(int width, int height, unsigned char *buffer) {
 	Texture texture;
-	texture.setWidth(width);
-	texture.setHeight(height);
+	texture.width(width);
+	texture.height(height);
 
 	texture.bind();
 
@@ -94,10 +93,10 @@ Texture TextureUtil::createTexture(int width, int height, unsigned char* buffer)
 	return texture;
 }
 
-Texture TextureUtil::createAlphaTexture(int width, int height, unsigned char* buffer) {
+Texture TextureUtil::createAlphaTexture(int width, int height, unsigned char *buffer) {
 	Texture texture;
-	texture.setWidth(width);
-	texture.setHeight(height);
+	texture.width(width);
+	texture.height(height);
 
 	texture.bind();
 
@@ -127,4 +126,4 @@ void TextureUtil::unpackAlignment() {
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

@@ -2,27 +2,26 @@
 
 #include <string>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class Time {
-public:
+  public:
 	Time(long microseconds);
 	~Time();
 
 	static Time seconds(float seconds);
 	static Time milliseconds(long milliseconds);
 	static Time microseconds(long microseconds);
-	float asSeconds();
-	long asMilliseconds();
-	long asMicroseconds();
-	Time operator+(Time other);
-	Time operator-(Time other);
+	float       asSeconds();
+	long        asMilliseconds();
+	long        asMicroseconds();
+	Time        operator+(Time other);
+	Time        operator-(Time other);
 	std::string toString();
 
-private:
+  private:
 	// static const Time ZERO = Time(0);
 	const long _microseconds;
-
 };
 
-}
+} // namespace bl

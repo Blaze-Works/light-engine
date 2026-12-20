@@ -1,13 +1,12 @@
 #pragma once
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class DrawContext;
 
-class Drawable {
-public:
-	virtual ~Drawable() = default;
-	virtual void render(DrawContext& context, int mouseX, int mouseY, float delta) = 0;
+struct Drawable {
+	virtual ~Drawable()                                                            = default;
+	virtual void render(DrawContext &context, int mouseX, int mouseY, float delta) = 0;
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

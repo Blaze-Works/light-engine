@@ -6,13 +6,13 @@
 #include <string>
 #include <vector>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 struct ShaderPrograms {
 	static std::shared_ptr<ShaderProgram> load(std::string id);
-	static void init();
+	static void                           init();
 
-	static std::vector<ShaderProgram*> ALL;
+	static std::vector<ShaderProgram *>   ALL;
 	static std::shared_ptr<ShaderProgram> MESH;
 	static std::shared_ptr<ShaderProgram> POSITION;
 	static std::shared_ptr<ShaderProgram> POSITION_COLOR;
@@ -22,4 +22,4 @@ struct ShaderPrograms {
 	static std::shared_ptr<ShaderProgram> PROJECTION;
 };
 
-}
+} // namespace bl

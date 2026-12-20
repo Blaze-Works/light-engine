@@ -10,32 +10,33 @@
 #include <string>
 #include <vector>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 struct GLTFModel {
-	Object3D* root;
-	std::vector<std::unique_ptr<Object3D>> ownedNodes;
+	Object3D                                    *root;
+	std::vector<std::unique_ptr<Object3D>>       ownedNodes;
 	std::vector<std::shared_ptr<BufferGeometry>> geometries;
-	std::vector<std::shared_ptr<Material>> materials;
-	std::vector<std::shared_ptr<Texture>> textures;
-	std::vector<std::shared_ptr<Skin>> skins;
-	std::vector<AnimationClip> animations;
-	std::string name;
+	std::vector<std::shared_ptr<Material>>       materials;
+	std::vector<std::shared_ptr<Texture>>        textures;
+	std::vector<std::shared_ptr<Skin>>           skins;
+	std::vector<AnimationClip>                   animations;
+	std::string                                  name;
 
-	void adoptInto(class Scene& scene);
+	void adoptInto(class Scene &scene);
 };
 
 class GLTFLoader {
-public:
+  public:
 	GLTFLoader() = default;
 
-	GLTFModel load(const std::string& path);
-	GLTFModel loadFromMemory(const unsigned char* data, size_t size, const std::string& name = "");
-	void setBasePath(std::string path) { this->basePath = std::move(path); }
+	GLTFModel load(const std::string &path);
+	GLTFModel loadFromMemory(const unsigned char *data, size_t size, const std::string &name = "");
+	void      basePath(std::string path) {
+        _basePath = std::move(path);
+	}
 
-private:
-	std::string basePath;
-
+  private:
+	std::string _basePath;
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

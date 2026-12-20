@@ -3,44 +3,68 @@
 #include <color/Argb.hpp>
 #include <glm/glm.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class Color {
-private:
-	glm::vec4 color;
+  private:
+	glm::vec4 _color;
 
-public:
+  public:
 	Color() = default;
-	Color(glm::vec4 color): color(color) {}
-	Color(int argb) { this->color = {Argb::getRed(argb), Argb::getGreen(argb), Argb::getBlue(argb), Argb::getAlpha(argb)}; }
-	Color(int red, int green, int blue, int alpha) { this->color = {red, green, blue, alpha}; }
+	Color(glm::vec4 color)
+	    : _color(color) {
+	}
+	Color(int argb) {
+		_color = {Argb::red(argb), Argb::green(argb), Argb::blue(argb), Argb::alpha(argb)};
+	}
+	Color(int red, int green, int blue, int alpha) {
+		_color = {red, green, blue, alpha};
+	}
 	~Color() = default;
 
-	Color& operator=(const Color&) = delete;
-	void operator=(int argb) { this->color = {Argb::getRed(argb), Argb::getGreen(argb), Argb::getBlue(argb), Argb::getAlpha(argb)}; };
-	void operator=(const glm::vec4& v) { this->color = v; }
+	Color &operator=(const Color &) = delete;
+	void   operator=(int argb) {
+        _color = {Argb::red(argb), Argb::green(argb), Argb::blue(argb), Argb::alpha(argb)};
+	};
+	void operator=(const glm::vec4 &v) {
+		_color = v;
+	}
 
-	glm::vec4 getColor() { return this->color; }
-	int getRed() { return this->color.r; }
-	int getGreen() { return this->color.g; }
-	int getBlue() { return this->color.b; }
-	int getAlpha() { return this->color.a; }
-	Color operator+(const Color other) { return Color(this->color + other.color); }
+	glm::vec4 color() {
+		return _color;
+	}
+	int red() {
+		return _color.r;
+	}
+	int green() {
+		return _color.g;
+	}
+	int blue() {
+		return _color.b;
+	}
+	int alpha() {
+		return _color.a;
+	}
+	Color operator+(const Color other) {
+		return Color(_color + other._color);
+	}
 
-	static Color BLACK;;
-	static Color WHITE;;
-	static Color RED;;
-	static Color LIME;;
-	static Color BLUE;;
-	static Color YELLOW;;
+	static Color BLACK;
+	static Color WHITE;
+	static Color RED;
+	static Color LIME;
+	static Color BLUE;
+	static Color YELLOW;
 	static Color CYAN;
-	static Color MAGENTA;;
-	static Color SILVER;;
-	static Color GRAY;	;
-	static Color MAROON;;
-	static Color OLIVE;	;
-	static Color GREEN;;
-	static Color PURPLE;;
+	static Color MAGENTA;
+	static Color SILVER;
+	static Color GRAY;
+
+	static Color MAROON;
+	static Color OLIVE;
+
+	static Color GREEN;
+	static Color PURPLE;
 	static Color TEAL;
 	static Color NAVY;
 
@@ -49,7 +73,7 @@ public:
 	static Color SALMON;
 	static Color DARKS_ALMON;
 	static Color LIGHT_SALMON;
-	static Color CRIMSON;;
+	static Color CRIMSON;
 	static Color FIREBRICK;
 	static Color DARK_RED;
 	static Color PINK;
@@ -65,18 +89,18 @@ public:
 	static Color DARK_ORANGE;
 	static Color ORANGE;
 	static Color GOLD;
-	static Color LIGHT_YELLOW ;
+	static Color LIGHT_YELLOW;
 	static Color LEMON_CHIFFON;
 	static Color LIGHT_GOLDEN_ROD_YELLOW;
 	static Color PAPAYA_WHIP;
 	static Color MOCCASIN;
 	static Color PEACHPUFF;
 	static Color PALE_GOLDEN_ROD;
-	static Color KHAKI;;
+	static Color KHAKI;
 	static Color DARK_KHAKI;
 
 	static Color LAVENDER;
-	static Color THISTLE;;
+	static Color THISTLE;
 	static Color PLUM;
 	static Color VIOLET;
 	static Color ORCHID;
@@ -159,4 +183,4 @@ public:
 	static Color DARK_SLATE_GRAY;
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

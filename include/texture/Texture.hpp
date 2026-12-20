@@ -1,27 +1,27 @@
 #pragma once
 #include <gl/glad.h>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class Texture {
-public:
+  public:
 	const GLuint id;
 	Texture();
 	~Texture() = default;
 	void bind();
 	void unbind();
 	void setParameter(int name, int value);
-	void uploadData(int width, int height, unsigned char* data);
-	void uploadData(int internalFormat, int width, int height, int format, unsigned char* data);
-	int getWidth();
-	int getHeight();
-	void setWidth(int width);
-	void setHeight(int height);
+	void uploadData(int width, int height, unsigned char *data);
+	void uploadData(int internalFormat, int width, int height, int format, unsigned char *data);
+	int  width();
+	int  height();
+	void width(int width);
+	void height(int height);
 	void setSize(int width, int height);
 
-private:
-	int width;
-	int height;
+  private:
+	int _width;
+	int _height;
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

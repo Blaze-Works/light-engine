@@ -2,16 +2,16 @@
 
 #include <stdexcept>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-const ScreenRect* ScreenRect::emptyRect = new ScreenRect(0, 0, 0, 0);
+const ScreenRect* ScreenRect::_emptyRect = new ScreenRect(0, 0, 0, 0);
 
-ScreenRect::ScreenRect(int sameAxis, int otherAxis, int width, int height): position(sameAxis, otherAxis), width(width), height(height) {}
+ScreenRect::ScreenRect(int sameAxis, int otherAxis, int width, int height): _position(sameAxis, otherAxis), _width(width), _height(height) {}
 
-ScreenRect::ScreenRect(const ScreenPos& position, int width, int height): position(position), width(width), height(height) {}
+ScreenRect::ScreenRect(const ScreenPos& position, int width, int height): _position(position), _width(width), _height(height) {}
 
 ScreenRect ScreenRect::empty() {
-	return *emptyRect;
+	return *_emptyRect;
 }
 
 ScreenRect ScreenRect::of(NavigationAxis axis, int sameAxisCoord, int otherAxisCoord, int sameAxisLength, int otherAxisLength) {
@@ -26,14 +26,14 @@ ScreenRect ScreenRect::of(NavigationAxis axis, int sameAxisCoord, int otherAxisC
 }
 
 ScreenRect ScreenRect::add(const NavigationDirection& direction) const {
-	return ScreenRect(this->position.add(direction), this->width, this->height);
+	return ScreenRect(_position.add(direction), _width, _height);
 }
 
-int ScreenRect::getLength(NavigationAxis axis) const {
+int ScreenRect::length(NavigationAxis axis) const {
 	int l;
 	switch (axis) {
-		case NavigationAxis::HORIZONTAL: l = this->width;
-		case NavigationAxis::VERTICAL:   l = this->height;
+		case NavigationAxis::HORIZONTAL: l = _width;
+		case NavigationAxis::VERTICAL:   l = _height;
 		default: throw std::runtime_error("Invalid axis");
 	}
 
@@ -42,14 +42,14 @@ int ScreenRect::getLength(NavigationAxis axis) const {
 
 int ScreenRect::getBoundingCoordinate(const NavigationDirection& direction) const {
 	NavigationAxis navigationAxis = getAxis(direction);
-	return isPositive(direction) ? this->position.getComponent(navigationAxis) + this->getLength(navigationAxis) - 1 : this->position.getComponent(navigationAxis);
+	return isPositive(direction) ? _position.getComponent(navigationAxis) + this->length(navigationAxis) - 1 : _position.getComponent(navigationAxis);
 }
 
 ScreenRect ScreenRect::getBorder(const NavigationDirection& direction) const {
 	int i = this->getBoundingCoordinate(direction);
 	NavigationAxis navigationAxis = getOther(getAxis(direction));
 	int j = this->getBoundingCoordinate(getNegativeDirection(navigationAxis));
-	int k = this->getLength(navigationAxis);
+	int k = this->length(navigationAxis);
 	return of(getAxis(direction), i, j, 1, k).add(direction);
 }
 
@@ -65,48 +65,48 @@ bool ScreenRect::overlaps(const ScreenRect& other, NavigationAxis axis) const {
 	return std::max(i, j) <= std::min(k, l);
 }
 
-int ScreenRect::getCenter(NavigationAxis axis) const {
+int ScreenRect::center(NavigationAxis axis) const {
 	return (this->getBoundingCoordinate(getPositiveDirection(axis)) + this->getBoundingCoordinate(getNegativeDirection(axis))) / 2;
 }
 
 std::optional<ScreenRect> ScreenRect::intersection(const ScreenRect& other) const {
-	int i = std::max(this->getLeft(),   other.getLeft());
-	int j = std::max(this->getTop(),    other.getTop());
-	int k = std::min(this->getRight(),  other.getRight());
-	int l = std::min(this->getBottom(), other.getBottom());
+	int i = std::max(this->left(),   other.left());
+	int j = std::max(this->top(),    other.top());
+	int k = std::min(this->right(),  other.right());
+	int l = std::min(this->bottom(), other.bottom());
 	return (i < k && j < l) ? std::optional<ScreenRect>(ScreenRect(i, j, k - i, l - j)) : std::nullopt;
 }
 
-int ScreenRect::getTop() const {
-	return this->position.getY();
+int ScreenRect::top() const {
+	return _position.y();
 }
 
-int ScreenRect::getBottom() const {
-	return this->position.getY() + this->height;
+int ScreenRect::bottom() const {
+	return _position.y() + _height;
 }
 
-int ScreenRect::getLeft() const {
-	return this->position.getX();
+int ScreenRect::left() const {
+	return _position.x();
 }
 
-int ScreenRect::getRight() const {
-	return this->position.getX() + this->width;
+int ScreenRect::right() const {
+	return _position.x() + _width;
 }
 
 bool ScreenRect::contains(int x, int y) const {
-	return x >= this->getLeft() && x < this->getRight() && y >= this->getTop() && y < this->getBottom();
+	return x >= this->left() && x < this->right() && y >= this->top() && y < this->bottom();
 }
 
-const ScreenPos& ScreenRect::getPosition() const {
-	return this->position;
+const ScreenPos& ScreenRect::position() const {
+	return _position;
 }
 
-int ScreenRect::getWidth() const {
-	return this->width;
+int ScreenRect::width() const {
+	return _width;
 }
 
-int ScreenRect::getHeight() const {
-	return this->height;
+int ScreenRect::height() const {
+	return _height;
 }
 
 }

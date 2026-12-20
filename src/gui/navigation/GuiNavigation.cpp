@@ -1,29 +1,23 @@
 #include <gui/navigation/GuiNavigation.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-GuiNavigationArrow::GuiNavigationArrow(const NavigationDirection& direction): direction(direction) {}
-
-const NavigationDirection& GuiNavigationArrow::getDirection() const {
-	return direction;
+GuiNavigationArrow::GuiNavigationArrow(const NavigationDirection &direction)
+    : _direction(direction) {
 }
 
-GuiNavigationTab::GuiNavigationTab(bool forward): forward (forward) {}
+GuiNavigationTab::GuiNavigationTab(bool forward)
+    : _forward(forward) {
+}
 
-const NavigationDirection& GuiNavigationTab::getDirection() const {
+const NavigationDirection &GuiNavigationTab::direction() const {
 	static NavigationDirection dir = NavigationDirection::DOWN;
 	return dir;
 }
 
-bool GuiNavigationTab::getForward() const {
-	return forward;
-}
-
-GuiNavigationDown::GuiNavigationDown() {}
-
-const NavigationDirection& GuiNavigationDown::getDirection() const {
+const NavigationDirection &GuiNavigationDown::direction() const {
 	static NavigationDirection dir = NavigationDirection::DOWN;
 	return dir;
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

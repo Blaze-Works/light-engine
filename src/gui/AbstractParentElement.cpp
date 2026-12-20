@@ -1,31 +1,31 @@
 #include <gui/AbstractParentElement.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 AbstractParentElement::AbstractParentElement() = default;
 
-bool AbstractParentElement::isDragging() const {
-	return this->dragging;
+bool AbstractParentElement::dragging() const {
+	return _dragging;
 }
 
-void AbstractParentElement::setDragging(bool dragging) {
-	this->dragging = dragging;
+void AbstractParentElement::dragging(bool dragging) {
+	_dragging = dragging;
 }
 
-Element* AbstractParentElement::getFocused() const {
-	return this->focused;
+Element *AbstractParentElement::focused() const {
+	return _focused;
 }
 
-void AbstractParentElement::setFocused(Element* focused) {
-	if (this->focused != nullptr) {
-		this->focused->setFocused(false);
+void AbstractParentElement::focused(Element *focused) {
+	if (focused != nullptr) {
+		focused->focused(false);
 	}
 
 	if (focused != nullptr) {
-		focused->setFocused(true);
+		focused->focused(true);
 	}
 
-	this->focused = focused;
+	_focused = focused;
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

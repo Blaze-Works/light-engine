@@ -4,10 +4,9 @@
 
 #include <optional>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-class PerspectiveCamera : public Camera {
-public:
+struct PerspectiveCamera : public Camera {
 	struct ViewOffset {
 		bool enabled = false;
 		float fullWidth = 1.0f;
@@ -44,4 +43,4 @@ public:
 	void updateProjectionMatrix();
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

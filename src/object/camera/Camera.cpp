@@ -1,10 +1,6 @@
 #include <object/camera/Camera.hpp>
 
-namespace blaze::lightEngine {
-
-Camera::Camera() {
-	isCameraType = true;
-}
+namespace bl {
 
 void Camera::updateMatrixWorld(bool force) {
 	Object3D::updateMatrixWorld(force);
@@ -16,4 +12,4 @@ void Camera::updateWorldMatrix(bool updateParents, bool updateChildren) {
 	matrixWorldInverse = glm::inverse(matrixWorld);
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

@@ -1,22 +1,23 @@
 #pragma once
 
 #include <gui/Element.hpp>
-#include <gui/navigation/GuiNavigationPath.hpp>
 #include <gui/ScreenRect.hpp>
-#include <vector>
+#include <gui/navigation/GuiNavigationPath.hpp>
 #include <optional>
+#include <vector>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class ParentElement : public Element {
-public:
+  public:
 	virtual ~ParentElement() = default;
 
-	virtual std::vector<Element*> getChildren() = 0;
+	virtual std::vector<Element *> children() = 0;
 
-	virtual std::optional<Element*> hoveredElement(double mouseX, double mouseY) {
-		for (Element* element : this->getChildren()) {
-			if (element->isMouseOver(mouseX, mouseY)) return element;
+	virtual std::optional<Element *> hoveredElement(double mouseX, double mouseY) {
+		for (Element *element : this->children()) {
+			if (element->isMouseOver(mouseX, mouseY))
+				return element;
 		}
 		return std::nullopt;
 	}
@@ -29,21 +30,22 @@ public:
 	bool keyReleased(int keyCode, int scanCode, int modifiers) override;
 	bool charTyped(char chr, int modifiers) override;
 
-	virtual bool isDragging() const = 0;
-	virtual void setDragging(bool dragging) = 0;
-	virtual Element* getFocused() const = 0;
-	virtual void setFocused(Element* focused) = 0;
+	virtual bool     dragging() const           = 0;
+	virtual void     dragging(bool dragging)   = 0;
+	virtual Element *focused() const           = 0;
+	virtual void     focused(Element *focused) = 0;
 
-	void setFocused(bool focused) override {}
-	bool isFocused() const override;
+	void focused(bool) override {
+	}
+	bool                               isFocused() const override;
 	std::shared_ptr<GuiNavigationPath> getFocusedPath() const override;
-	std::shared_ptr<GuiNavigationPath> getNavigationPath(const GuiNavigation& navigation) override;
+	std::shared_ptr<GuiNavigationPath> getNavigationPath(const GuiNavigation &navigation) override;
 
-private:
-	std::shared_ptr<GuiNavigationPath> computeNavigationPath(const GuiNavigationTab& navigation);
-	std::shared_ptr<GuiNavigationPath> computeNavigationPath(const GuiNavigationArrow& navigation);
-	std::shared_ptr<GuiNavigationPath> computeChildPath(const ScreenRect& focus, const NavigationDirection& direction, Element* focused, const GuiNavigation& navigation);
-	std::shared_ptr<GuiNavigationPath> computeInitialChildPath(const ScreenRect& focus, const NavigationDirection& direction, Element* focused, const GuiNavigation& navigation);
+  private:
+	std::shared_ptr<GuiNavigationPath> computeNavigationPath(const GuiNavigationTab &navigation);
+	std::shared_ptr<GuiNavigationPath> computeNavigationPath(const GuiNavigationArrow &navigation);
+	std::shared_ptr<GuiNavigationPath> computeChildPath(const ScreenRect &focus, const NavigationDirection &direction, Element *focused, const GuiNavigation &navigation);
+	std::shared_ptr<GuiNavigationPath> computeInitialChildPath(const ScreenRect &focus, const NavigationDirection &direction, Element *focused, const GuiNavigation &navigation);
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

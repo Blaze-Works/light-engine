@@ -8,22 +8,21 @@
 
 #include <iostream>
 
-namespace bl = blaze::lightEngine;
-static int i = 0;
-static bl::LightEngine* g_engine;
-bl::Renderer3D renderer;
-bl::Scene scene;
-bl::PerspectiveCamera camera;
-bl::Mesh* cube;
-bl::Mesh* plane;
+static bl::LightEngine *g_engine;
+bl::Renderer3D          renderer;
+bl::Scene               scene;
+bl::PerspectiveCamera   camera;
+bl::Mesh               *cube;
+bl::Mesh               *plane;
 
 auto geo = std::make_shared<bl::BufferGeometry>(bl::BufferGeometry::box(1, 1, 1));
 auto mat = std::make_shared<bl::Material>(0xFF4CAF50);
 
-void init(bl::Window& window) {
-	float aspect = window.getAspectRatio();
+void init(bl::Window &window) {
+	float aspect = window.aspectRatio();
 
 	renderer.init();
+	g_engine->setAAMode(bl::AAMode::FXAA);
 
 	camera.setAspect(aspect);
 	camera.position = {2, 4, 3};
@@ -36,11 +35,12 @@ void init(bl::Window& window) {
 	cube->position = {0, 0, 0};
 
 	window.onKeyUp([](int key) {
-		if (key == bl::Keyboard::Esc && g_engine) g_engine->scheduleStop();
+		if (key == bl::Keyboard::Esc && g_engine)
+			g_engine->scheduleStop();
 	});
 
-	window.onResize([&window](int w, int h) {
-		float aspect = window.getAspectRatio();
+	window.onResize([&window](int, int) {
+		float aspect = window.aspectRatio();
 		camera.setAspect(aspect);
 	});
 }
@@ -49,7 +49,7 @@ void update(float delta) {
 	cube->rotateY(delta).rotateX(delta);
 }
 
-void render(bl::DrawContext& ctx, int x, int y, float delta) {
+void render(bl::DrawContext, int, int, float) {
 	renderer.render(scene, camera);
 }
 
@@ -58,13 +58,13 @@ int main() {
 	g_engine = &engine;
 	engine.initialize();
 
-	init(engine.getWindow());
+	init(engine.window());
 	engine.addRenderCallback(render);
 	engine.addUpdateCallback(update);
 	engine.run();
 
 	if (!engine.isRunning()) {
-		std::cout << "engine shutdown: okay" << std::endl;
+		std::cout << "engine shutdown: okay\n";
 		return 0;
 	}
 

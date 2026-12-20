@@ -1,6 +1,6 @@
 #include <gui/navigation/GuiNavigationType.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 bool isMouse(GuiNavigationType type) {
 	return type == GuiNavigationType::MOUSE;

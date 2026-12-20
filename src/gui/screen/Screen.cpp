@@ -1,55 +1,59 @@
+#include <LightEngine.hpp>
 #include <gui/navigation/GuiNavigation.hpp>
 #include <gui/navigation/NavigationDirection.hpp>
 #include <gui/screen/Screen.hpp>
-#include <LightEngine.hpp>
 
 #include <algorithm>
 #include <memory>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-Screen::Screen(std::string title) : title(std::move(title)) {}
-
-const std::string& Screen::getTitle() const {
-	return this->title;
+Screen::Screen(std::string title)
+    : _title(std::move(title)) {
 }
 
-void Screen::render(DrawContext& context, int mouseX, int mouseY, float delta) {
-	for (Drawable* drawable : this->drawables) {
+const std::string &Screen::title() const {
+	return _title;
+}
+
+void Screen::render(DrawContext &context, int mouseX, int mouseY, float delta) {
+	for (Drawable *drawable : _drawables) {
 		drawable->render(context, mouseX, mouseY, delta);
 	}
 }
 
-void Screen::init(LightEngine& engine, int width, int height) {
+void Screen::init(LightEngine &engine, int width, int height) {
 	this->engine = &engine;
-	this->width = width;
-	this->height = height;
+	_width       = width;
+	_height      = height;
 
-	if (!this->screenInitialized) {
+	if (!_screenInitialized) {
 		this->init();
 		this->setInitialFocus();
 	} else {
 		this->refreshWidgetPositions();
 	}
 
-	this->screenInitialized = true;
+	_screenInitialized = true;
 }
 
-std::vector<Element*> Screen::getChildren() {
-	return this->children;
+std::vector<Element *> Screen::children() {
+	return _children;
 }
 
-void Screen::removed() {}
+void Screen::removed() {
+}
 
-void Screen::onDisplayed() {}
+void Screen::onDisplayed() {
+}
 
 bool Screen::shouldPause() const {
 	return true;
 }
 
 void Screen::resize(int width, int height) {
-	this->width = width;
-	this->height = height;
+	_width  = width;
+	_height = height;
 	this->refreshWidgetPositions();
 }
 
@@ -58,12 +62,14 @@ bool Screen::isMouseOver(double mouseX, double mouseY) {
 }
 
 ScreenRect Screen::getNavigationFocus() const {
-	return ScreenRect(0, 0, this->width, this->height);
+	return ScreenRect(0, 0, _width, _height);
 }
 
-void Screen::init() {}
+void Screen::init() {
+}
 
-void Screen::update(float /*delta*/) {}
+void Screen::update(float /*delta*/) {
+}
 
 void Screen::refreshWidgetPositions() {
 	this->clearAndInit();
@@ -71,7 +77,7 @@ void Screen::refreshWidgetPositions() {
 
 void Screen::clearAndInit() {
 	this->blur();
-	this->setFocused(nullptr);
+	this->focused(nullptr);
 	this->clearChildren();
 	this->init();
 	this->setInitialFocus();
@@ -79,7 +85,7 @@ void Screen::clearAndInit() {
 
 void Screen::setInitialFocus() {
 	if (isKeyboard(this->engine->getNavigationType())) {
-		GuiNavigationTab tab(true);
+		GuiNavigationTab                   tab(true);
 		std::shared_ptr<GuiNavigationPath> guiNavigationPath = this->getNavigationPath(tab);
 		if (guiNavigationPath != nullptr) {
 			this->switchFocus(guiNavigationPath);
@@ -87,8 +93,9 @@ void Screen::setInitialFocus() {
 	}
 }
 
-void Screen::setInitialFocus(Element* element) {
-	if (!element) return;
+void Screen::setInitialFocus(Element *element) {
+	if (!element)
+		return;
 	std::shared_ptr<GuiNavigationPath> path = GuiNavigationPath::of(this, element->getNavigationPath(GuiNavigationDown()));
 	if (path) {
 		this->switchFocus(path);
@@ -105,16 +112,17 @@ bool Screen::keyPressed(int keyCode, int scanCode, int modifiers) {
 		return true;
 	}
 
-	std::shared_ptr<GuiNavigation> navigation = this->getGuiNavigation(keyCode);
+	std::shared_ptr<GuiNavigation> navigation = getGuiNavigation(keyCode);
 
 	if (navigation != nullptr) {
 		std::shared_ptr<GuiNavigationPath> path = this->getNavigationPath(*navigation);
-		if (!path && dynamic_cast<GuiNavigationTab*>(navigation.get()) != nullptr) {
+		if (!path && dynamic_cast<GuiNavigationTab *>(navigation.get()) != nullptr) {
 			this->blur();
 			path = this->getNavigationPath(*navigation);
 		}
 
-		if (path) this->switchFocus(path);
+		if (path)
+			this->switchFocus(path);
 	}
 
 	return false;
@@ -124,23 +132,23 @@ std::shared_ptr<GuiNavigation> Screen::getGuiNavigation(int keyCode) {
 	std::shared_ptr<GuiNavigation> navigation;
 
 	switch (keyCode) {
-		case 258:
-			navigation = this->getTabNavigation();
-			break;
-		default:
-			navigation = nullptr;
-			break;
-		case 262:
-			navigation = this->getArrowNavigation(NavigationDirection::RIGHT);
-			break;
-		case 263:
-			navigation = this->getArrowNavigation(NavigationDirection::LEFT);
-			break;
-		case 264:
-			navigation = this->getArrowNavigation(NavigationDirection::DOWN);
-			break;
-		case 265:
-			navigation = this->getArrowNavigation(NavigationDirection::UP);
+	case 258:
+		navigation = getTabNavigation();
+		break;
+	default:
+		navigation = nullptr;
+		break;
+	case 262:
+		navigation = getArrowNavigation(NavigationDirection::RIGHT);
+		break;
+	case 263:
+		navigation = getArrowNavigation(NavigationDirection::LEFT);
+		break;
+	case 264:
+		navigation = getArrowNavigation(NavigationDirection::DOWN);
+		break;
+	case 265:
+		navigation = getArrowNavigation(NavigationDirection::UP);
 	}
 
 	return navigation;
@@ -150,7 +158,7 @@ std::shared_ptr<GuiNavigationTab> Screen::getTabNavigation() {
 	return std::make_shared<GuiNavigationTab>(true);
 }
 
-std::shared_ptr<GuiNavigationArrow> Screen::getArrowNavigation(const NavigationDirection& direction) {
+std::shared_ptr<GuiNavigationArrow> Screen::getArrowNavigation(const NavigationDirection &direction) {
 	return std::make_shared<GuiNavigationArrow>(direction);
 }
 
@@ -161,14 +169,14 @@ int Screen::getNavigationOrder() const {
 void Screen::blur() {
 	std::shared_ptr<GuiNavigationPath> path = this->getFocusedPath();
 	if (path) {
-		path->setFocused(false);
+		path->focused(false);
 	}
 }
 
-void Screen::switchFocus(const std::shared_ptr<GuiNavigationPath>& path) {
+void Screen::switchFocus(const std::shared_ptr<GuiNavigationPath> &path) {
 	this->blur();
 	if (path) {
-		path->setFocused(true);
+		path->focused(true);
 	}
 }
 
@@ -180,26 +188,30 @@ void Screen::close() {
 	this->engine->popScreen();
 }
 
-void Screen::insertText(const std::string& /*text*/, bool /*overrideText*/) {}
+void Screen::insertText(const std::string & /*text*/, bool /*overrideText*/) {
+}
 
-void Screen::remove(Element* child) {
-	if (!child) return;
+void Screen::remove(Element *child) {
+	if (!child)
+		return;
 
-	auto drawable = dynamic_cast<Drawable*>(child);
-	auto selectable = dynamic_cast<Selectable*>(child);
+	auto drawable   = dynamic_cast<Drawable *>(child);
+	auto selectable = dynamic_cast<Selectable *>(child);
 
-	if (drawable) this->drawables.erase(std::remove(this->drawables.begin(), this->drawables.end(), drawable), this->drawables.end());
-	if (selectable) this->selectables.erase(std::remove(this->selectables.begin(), this->selectables.end(), selectable), this->selectables.end());
-	this->children.erase(std::remove(this->children.begin(), this->children.end(), child), this->children.end());
+	if (drawable)
+		_drawables.erase(std::remove(_drawables.begin(), _drawables.end(), drawable), _drawables.end());
+	if (selectable)
+		_selectables.erase(std::remove(_selectables.begin(), _selectables.end(), selectable), _selectables.end());
+	_children.erase(std::remove(_children.begin(), _children.end(), child), _children.end());
 
-	this->owned.erase(std::remove_if(this->owned.begin(), this->owned.end(), [child](const std::unique_ptr<Element>& ptr) { return ptr.get() == child; }), this->owned.end());
+	_owned.erase(std::remove_if(_owned.begin(), _owned.end(), [child](const std::unique_ptr<Element> &ptr) { return ptr.get() == child; }), _owned.end());
 }
 
 void Screen::clearChildren() {
-	this->drawables.clear();
-	this->children.clear();
-	this->selectables.clear();
-	this->owned.clear();
+	_drawables.clear();
+	_children.clear();
+	_selectables.clear();
+	_owned.clear();
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

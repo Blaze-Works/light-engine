@@ -1,6 +1,7 @@
 #include <LightEngine.hpp>
-#include <gl/ShaderPrograms.hpp>
+#include <audio/AudioDevice.hpp>
 #include <gl/ShaderLoader.hpp>
+#include <gl/ShaderPrograms.hpp>
 #include <input/Keyboard.hpp>
 #include <input/Mouse.hpp>
 #include <texture/TextureUtil.hpp>
@@ -8,73 +9,75 @@
 #include <util/PathUtil.hpp>
 #include <util/math/MathUtils.hpp>
 
-#include <chrono>
-#include <cmath>
 #include <exception>
 #include <stdexcept>
 #include <string>
 #include <thread>
 #include <utility>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-LightEngine* LightEngine::instance = nullptr;
+LightEngine            *LightEngine::_instance = nullptr;
 static std::vector<int> fpsHistory;
-float alphaBuffer;
+float                   alphaBuffer;
 
-LightEngine::LightEngine(RunArgs runArgs):
-	runArgs(std::move(runArgs)),
-	window(this, this->runArgs.windowSettings, "Untitled"),
-	timer(),
-	runDirectory(runArgs.directories.runDir),
-	_is64Bit(checkIs64Bit()),
-	running(true),
-	windowFocused(false),
-	shouldStop(false),
-	isFullscreen(runArgs.windowSettings.fullscreen)
-{
-	instance = this;
+LightEngine::LightEngine(RunArgs runArgs)
+    : runDirectory(runArgs.directories.runDir),
+      _runArgs(std::move(runArgs)),
+      _window(this, _runArgs.windowSettings, "Untitled"),
+      _is64Bit(this->checkIs64Bit()),
+      _running(true),
+      _windowFocused(false),
+      _shouldStop(false),
+      _isFullscreen(runArgs.windowSettings.fullscreen),
+      _timer() {
+	_instance = this;
 
-	this->drawContext = std::make_shared<DrawContext>(&this->window);
-	this->framebuffer = std::make_shared<WindowFramebuffer>(this->window.getFramebufferWidth(), this->window.getFramebufferHeight());
+	_drawContext = std::make_shared<DrawContext>(&_window);
+	_framebuffer = std::make_shared<WindowFramebuffer>(_window.framebufferWidth(), _window.framebufferHeight());
 
-	this->window.setFramerateLimit(this->getMaxFPS());
-	this->window.setPhase("Startup");
-	this->window.logOnGlError();
-	this->window.setPhase("Post startup");
-	PathUtil::setResourceDir(this->runArgs.directories.resourceDir);
+	_window.framerateLimit(this->getMaxFPS());
+	_window.phase("Startup");
+	_window.logOnGlError();
+	_window.phase("Post startup");
+	PathUtil::setResourceDir(_runArgs.directories.resourceDir);
 }
 
 void LightEngine::initialize() {
-	this->setShaderSource(PathUtil::resolveResource(std::string("./shaders")));
+	this->shaderSource(PathUtil::resolveResource(std::string("./shaders")));
 	try {
 		ShaderPrograms::init();
-	} catch (std::runtime_error& ex) {
+	} catch (std::runtime_error &ex) {
 		LOG_ERROR(std::string("Failed to initialize: ") + ex.what());
 		exit(-1);
 	}
 
-	this->drawContext->init();
-	this->framebuffer->initFbo(this->window.getFramebufferWidth(), this->window.getFramebufferHeight());
-	this->window.onMouseDown(&LightEngine::onMouseDown);
-	this->window.onMouseUp(&LightEngine::onMouseUp);
+	if (!AudioDevice::getInstance().init()) {
+		LOG_WARN("AudioDevice failed to initialize");
+	}
+
+	_antiAliasing.resize(_window.framebufferWidth(), _window.framebufferHeight());
+	_drawContext->init();
+	_framebuffer->initFbo(_window.framebufferWidth(), _window.framebufferHeight());
+	_window.onMouseDown(&LightEngine::onMouseDown);
+	_window.onMouseUp(&LightEngine::onMouseUp);
 	this->onWindowFocusChanged(true);
 }
 
-void LightEngine::sync(int targetRate, double& lastTime, Timer& timer) {
-	double now = timer.getTime();
-	float targetTime = 1.0f / targetRate;
+void LightEngine::sync(int targetRate, double &lastTime, Timer &timer) {
+	double now           = timer.getTime();
+	float  targetTime    = 1.0f / targetRate;
 	double timeRemaining = targetTime - (now - lastTime);
 
 	while (timeRemaining > 0.002) {
 		std::this_thread::sleep_for(std::chrono::milliseconds(1));
-		now = timer.getTime();
+		now           = timer.getTime();
 		timeRemaining = targetTime - (now - lastTime);
 	}
 
 	while (timeRemaining > 0.0) {
 		std::this_thread::yield();
-		now = timer.getTime();
+		now           = timer.getTime();
 		timeRemaining = targetTime - (now - lastTime);
 	}
 
@@ -82,73 +85,82 @@ void LightEngine::sync(int targetRate, double& lastTime, Timer& timer) {
 }
 
 bool LightEngine::getFullscreen() {
-	return this->isFullscreen;
+	return _isFullscreen;
 }
 
 void LightEngine::setFullscreen(bool fullscreen) {
-	this->isFullscreen = fullscreen;
+	_isFullscreen = fullscreen;
 }
 
 bool LightEngine::getEnableVsync() {
-	return this->window.isVsyncEnabled();
+	return _window.isVsyncEnabled();
+}
+
+int LightEngine::getFPS() {
+	return _timer.getFPS();
+}
+
+int LightEngine::getUPS() {
+	return _timer.getUPS();
 }
 
 int LightEngine::getMaxFPS() {
-	return this->targetFPS;
+	return _targetFPS;
 }
 
 int LightEngine::getMaxUPS() {
-	return this->targetUPS;
+	return _targetUPS;
 }
 
 void LightEngine::setMaxFPS(int fps) {
-	this->targetFPS = fps;
+	_targetFPS = fps;
 }
 
 void LightEngine::setMaxUPS(int ups) {
-	this->targetUPS = ups;
+	_targetUPS = ups;
 }
 
 void LightEngine::shouldRenderAsync(bool bl) {
-	this->renderAsync = bl;
+	_renderAsync = bl;
 }
 
 std::string LightEngine::getWindowTitle() {
-	return this->window.getTitle();
+	return _window.title();
 }
 
 void LightEngine::setWindowTitle(std::string title) {
-	this->window.setTitle(std::move(title));
+	_window.title(std::move(title));
 }
 
-std::shared_ptr<WindowFramebuffer> LightEngine::getFramebuffer() {
-	return this->framebuffer;
+std::shared_ptr<WindowFramebuffer> LightEngine::framebuffer() {
+	return _framebuffer;
 }
 
-std::shared_ptr<DrawContext> LightEngine::getDrawContext() {
-	return this->drawContext;
+std::shared_ptr<DrawContext> LightEngine::drawContext() {
+	return _drawContext;
 }
 
 bool LightEngine::forcesUnicodeFont() const {
 	return false;
 }
 
-int LightEngine::getFramerateLimit() {
-	return this->targetFPS;
+int LightEngine::framerateLimit() {
+	return _targetFPS;
 }
 
 void LightEngine::onResolutionChanged() {
-	int i = this->window.calculateScaleFactor(2, this->forcesUnicodeFont());
-	this->window.setScaleFactor(i);
-	this->framebuffer->resize(this->window.getFramebufferWidth(), this->window.getFramebufferHeight());
+	int i = _window.calculateScaleFactor(2, this->forcesUnicodeFont());
+	_window.scaleFactor(i);
+	_framebuffer->resize(_window.framebufferWidth(), _window.framebufferHeight());
+	_antiAliasing.resize(_window.framebufferWidth(), _window.framebufferHeight());
 
-	for (auto& screen : this->screenStack) {
-		screen->resize(framebuffer->getWidth(), framebuffer->getHeight());
+	for (auto &screen : _screenStack) {
+		screen->resize(_framebuffer->width(), _framebuffer->height());
 	}
 }
 
 bool LightEngine::is64Bit() {
-	return this->_is64Bit;
+	return _is64Bit;
 }
 
 std::thread::id LightEngine::getThread() {
@@ -156,111 +168,155 @@ std::thread::id LightEngine::getThread() {
 }
 
 bool LightEngine::isWindowFocused() {
-	return this->windowFocused;
+	return _windowFocused;
 }
 
 void LightEngine::onWindowFocusChanged(bool focused) {
-	this->windowFocused = focused;
+	_windowFocused = focused;
 }
 
 bool LightEngine::isCursorEntered() {
-	return this->cursorEntered;
+	return _cursorEntered;
 }
 
 void LightEngine::onCursorEnterChanged() {
-	this->cursorEntered = this->window.getCursorEnterState();
+	_cursorEntered = _window.cursorEnterState();
 }
 
 void LightEngine::onCursorPosChanged() {
-	this->mouseX = this->window.getMouseX();
-	this->mouseY = this->window.getMouseY();
+	_mouseX = _window.mouseX();
+	_mouseY = _window.mouseY();
 }
 
-const Window& LightEngine::getWindow() const {
-	return this->window;
+const Window &LightEngine::window() const {
+	return _window;
 }
 
-Window& LightEngine::getWindow() {
-	return this->window;
+Window &LightEngine::window() {
+	return _window;
 }
 
-const GuiNavigationType LightEngine::getNavigationType() {
+GuiNavigationType LightEngine::getNavigationType() {
 	return GuiNavigationType::NONE;
 }
 
 void LightEngine::stop() {
 	LOG_INFO("Stopping LightEngine...");
-	if (!this->screenStack.empty()) {
-		this->screenStack.back()->removed();
-		this->screenStack.pop_back();
+	if (!_screenStack.empty()) {
+		_screenStack.back()->removed();
+		_screenStack.pop_back();
 	}
-	this->running = false;
+	_running = false;
 	this->close();
 }
 
 void LightEngine::close() {
+	AudioDevice::getInstance().shutdown();
 	try {
-		this->framebuffer->terminate();
+		_framebuffer->terminate();
 	} catch (std::exception ex) {
 		LOG_ERROR(std::string("Failed to terminate framebuffer: ") + ex.what());
 		throw ex;
 	}
 
-	this->window.close();
+	_window.close();
+}
+
+void LightEngine::setAAMode(AAMode mode) {
+	_antiAliasing.resize(_window.framebufferWidth(), _window.framebufferHeight());
+	_antiAliasing.setMode(mode);
+}
+
+void LightEngine::setMSAASamples(int samples) {
+	_antiAliasing.setMSAASamples(samples);
+}
+
+void LightEngine::beginSceneAA(Camera *camera) {
+	if (_antiAliasing.mode() == AAMode::None)
+		return;
+	_antiAliasing.begin(camera);
+	_sceneAAActive_ = true;
+}
+
+void LightEngine::endSceneAA() {
+	if (!_sceneAAActive_)
+		return;
+	_antiAliasing.end(_window.width(), _window.height());
+	_sceneAAActive_ = false;
+}
+
+void LightEngine::presentFrame() {
+	const int    dstW = _window.width();
+	const int    dstH = _window.height();
+	const AAMode mode = _antiAliasing.mode();
+
+	if (mode == AAMode::None) {
+		_framebuffer->drawFramebufferToScreen();
+		return;
+	}
+
+	if (mode == AAMode::FXAA || mode == AAMode::MSAA_FXAA) {
+		_antiAliasing.presentColorTexture(_framebuffer->getTexture(), _framebuffer->width(), _framebuffer->height(), dstW, dstH);
+		return;
+	}
+
+	if (_sceneAAActive_) {
+		this->endSceneAA();
+	}
+	_framebuffer->drawFramebufferToScreen();
 }
 
 void LightEngine::run() {
-	if (this->renderAsync) this->runMultiThread();
-	else this->runSingleThread();
+	if (_renderAsync)
+		this->runMultiThread();
+	else
+		this->runSingleThread();
 }
 
 void LightEngine::runSingleThread() {
-	float delta;
-	float accumulator = 0.0f;
-	float interval = 1.0f;
-	float alpha;
+	float  delta;
+	float  accumulator = 0.0f;
+	float  interval    = 1.0f;
 	double lastTime;
 
 	this->onResolutionChanged();
 
 	try {
-		interval = 1.0f / static_cast<float>(this->targetUPS > 0 ? this->targetUPS : 1);
+		interval = 1.0f / static_cast<float>(_targetUPS > 0 ? _targetUPS : 1);
 
-		while (this->running && !this->window.shouldClose()) {
-			delta = this->timer.getDelta();
+		while (_running && !_window.shouldClose()) {
+			delta = _timer.getDelta();
+			if (delta > 0.25f)
+				delta = 0.25f;
 			accumulator += delta;
-			lastTime = this->timer.getTime();
-
-			if (delta > 0.25f) delta = 0.25f;
+			lastTime = _timer.getTime();
 
 			while (accumulator >= interval) {
-				float dt = 1.0f / static_cast<float>(this->timer.getUPS());
-				this->update(!std::isinf(dt) ? dt : interval);
-				this->timer.updateUPS();
+				this->update(1 / (float)_timer.getUPS());
+				_timer.updateUPS();
 				accumulator -= interval;
 			}
 
-			alpha = accumulator / interval;
+			_window.pollEvents();
 
-			this->window.pollEvents();
-
-			Keyboard::update(this->window.getHandle());
-			Mouse::update(this->window.getHandle());
+			Keyboard::update(_window.handle());
+			Mouse::update(_window.handle());
 
 			try {
 				this->render(delta);
-			} catch (const std::exception& ex) {
+			} catch (const std::exception &ex) {
 				throw std::runtime_error(std::string("Render Exception: ") + ex.what());
 			}
 
-			this->timer.updateFPS();
-			this->timer.update();
-			this->window.swapBuffers();
-			if (!this->window.isVsyncEnabled()) this->sync(this->targetFPS, lastTime, this->timer);
-			if (this->shouldStop) this->stop();
-
+			_timer.updateFPS();
+			_timer.update();
+			_window.swapBuffers();
+			if (!_window.isVsyncEnabled())
+				this->sync(_targetFPS, lastTime, _timer);
+			if (_shouldStop)
+				this->stop();
 		}
-	} catch (const std::exception& ex) {
+	} catch (const std::exception &ex) {
 		throw std::runtime_error(std::string("Thrown Exception: ") + ex.what());
 	}
 }
@@ -269,103 +325,122 @@ void LightEngine::runMultiThread() {
 	double lastTime;
 	this->onResolutionChanged();
 
-	std::thread updateThread(&LightEngine::runUpdateLoop, this, std::ref(this->timer));
+	std::thread updateThread(&LightEngine::runUpdateLoop, this);
 
 	try {
-		while (this->running && !this->window.shouldClose()) {
-			lastTime = this->timer.getTime();
-			this->window.pollEvents();
-			Keyboard::update(this->window.getHandle());
-			Mouse::update(this->window.getHandle());
+		while (_running && !_window.shouldClose()) {
+			lastTime = _timer.getTime();
+			_window.pollEvents();
+			Keyboard::update(_window.handle());
+			Mouse::update(_window.handle());
 
 			try {
-				this->render(this->timer.getDelta());
-			} catch (const std::exception& ex) {
-				this->running = false;
-				if (updateThread.joinable()) updateThread.join();
+				this->render(_timer.getDelta());
+			} catch (const std::exception &ex) {
+				_running = false;
+				if (updateThread.joinable())
+					updateThread.join();
 				throw std::runtime_error(std::string("Render Exception: ") + ex.what());
 			}
 
-			this->timer.updateFPS();
-			this->timer.update();
-			this->window.swapBuffers();
+			_timer.updateFPS();
+			_timer.update();
+			_window.swapBuffers();
 
-			if (!this->window.isVsyncEnabled()) this->sync(this->targetFPS, lastTime, this->timer);
-			if (this->shouldStop) this->running = false;
+			if (!_window.isVsyncEnabled())
+				this->sync(_targetFPS, lastTime, _timer);
+			if (_shouldStop)
+				_running = false;
 		}
-	} catch (const std::exception& ex) {
-		this->running = false;
-		if (updateThread.joinable()) updateThread.join();
+	} catch (const std::exception &ex) {
+		_running = false;
+		if (updateThread.joinable())
+			updateThread.join();
 		throw std::runtime_error(std::string("Thrown Exception: ") + ex.what());
 	}
 
-	this->running = false;
-	if (updateThread.joinable()) updateThread.join();
+	_running = false;
+	if (updateThread.joinable())
+		updateThread.join();
 	this->stop();
 }
 
-void LightEngine::runUpdateLoop(Timer& timer) {
-	float interval = 1.0f / static_cast<float>(this->targetUPS > 0 ? this->targetUPS : 1);
+void LightEngine::runUpdateLoop() {
+	Timer  updateTimer;
+	int    updateRate          = _targetUPS > 0 ? _targetUPS : 1;
+	double localLastUpdateTime = updateTimer.getTime();
 
-	double localLastUpdateTime = timer.getTime();
-
-	while (this->running) {
-		this->update(timer.getDelta());
-		timer.updateUPS();
-		this->sync(this->targetUPS, localLastUpdateTime, timer);
+	try {
+		while (_running) {
+			this->update(updateTimer.getDelta());
+			_timer.updateUPS();
+			this->sync(updateRate, localLastUpdateTime, updateTimer);
+		}
+	} catch (const std::exception &ex) {
 	}
 }
 
 void LightEngine::update(float delta) {
-	for (auto& cb : this->updateCallbacks) cb.second(delta);
+	_lastUpdateDelta.store(delta, std::memory_order_relaxed);
 
-	if (this->screenStack.empty()) return;
+	for (auto &cb : _updateCallbacks)
+		cb.second(delta);
 
-	for (auto it = this->screenStack.rbegin(); it != this->screenStack.rend(); ++it) {
-		Screen* screen = it->get();
-		if (!screen) continue;
+	if (_screenStack.empty())
+		return;
+
+	for (auto it = _screenStack.rbegin(); it != _screenStack.rend(); ++it) {
+		Screen *screen = it->get();
+		if (!screen)
+			continue;
 
 		screen->update(delta);
-		if (screen->shouldPause()) break;
+		if (screen->shouldPause())
+			break;
 	}
 }
 
 void LightEngine::render(float delta) {
-	if (!this->framebuffer->isValid()) return;
-	if (this->framebuffer->getWidth() < 1 || this->framebuffer->getHeight() < 1) return;
+	if (!_framebuffer->isValid())
+		return;
+	if (_framebuffer->width() < 1 || _framebuffer->height() < 1)
+		return;
 
-	this->window.setPhase("Render");
-	this->drawContext->setProjection(this->framebuffer->getWidth(), this->framebuffer->getHeight());
+	_window.phase("Render");
+	_drawContext->setProjection(_framebuffer->width(), _framebuffer->height());
 
 	try {
-		this->framebuffer->beginWrite(true);
-		for (auto& cb : this->renderCallbacks) cb.second(*this->drawContext.get(), this->mouseX, this->mouseY, delta);
-		for (auto& screen : this->screenStack) screen->render(*this->drawContext.get(), this->mouseX, this->mouseY, delta);
-		if (this->runArgs.useDebug) this->drawDebug(delta);
-		this->drawContext->flushTextureBatch();
-		this->framebuffer->endWrite();
-	} catch (const std::exception& ex) {
+		_framebuffer->beginWrite(true);
+		for (auto &cb : _renderCallbacks)
+			cb.second(*_drawContext.get(), _mouseX, _mouseY, delta);
+		for (auto &screen : _screenStack)
+			screen->render(*_drawContext.get(), _mouseX, _mouseY, delta);
+		if (_runArgs.useDebug)
+			this->drawDebug(delta, _lastUpdateDelta.load(std::memory_order_relaxed));
+		_drawContext->flushAllBatches();
+		_framebuffer->endWrite();
+	} catch (const std::exception &ex) {
 		LOG_ERROR(std::string("Framebuffer render failed") + ex.what());
 		return;
 	}
 
-	this->framebuffer->drawFramebufferToScreen();
-	this->drawContext->setProjection(this->window.getWidth(), this->window.getHeight());
-	frames++;
+	this->presentFrame();
+	_drawContext->setProjection(_window.width(), _window.height());
+	_frames++;
 	std::this_thread::yield();
-	this->window.setPhase("Post render");
+	_window.phase("Post render");
 }
 
-void LightEngine::drawDebug(float delta) {
-	int fps = this->timer.getFPS();
-	int ups = this->timer.getUPS();
-	int time = static_cast<int>(this->timer.getTime());
+void LightEngine::drawDebug(float deltaFPS, float deltaUPS) {
+	int fps  = _timer.getFPS();
+	int ups  = _timer.getUPS();
+	int time = static_cast<int>(_timer.getTime());
 
-	std::string posStr = "X: " + std::to_string(static_cast<int>(mouseX)) + " Y: " + std::to_string(static_cast<int>(mouseY));
-	float textWidth = this->drawContext->getDebugTextWidth(posStr);
-	float textHeight = this->drawContext->getDebugTextHeight(posStr);
-	int w = this->window.getWidth();
-	int h = this->window.getHeight();
+	std::string posStr     = "X: " + std::to_string(static_cast<int>(_mouseX)) + " Y: " + std::to_string(static_cast<int>(_mouseY));
+	float       textWidth  = _drawContext->getDebugTextWidth(posStr);
+	float       textHeight = _drawContext->getDebugTextHeight(posStr);
+	int         w          = _window.width();
+	int         h          = _window.height();
 
 	int _x;
 	int _y;
@@ -377,139 +452,142 @@ void LightEngine::drawDebug(float delta) {
 		}
 
 		int sum = 0;
-		for (int val : fpsHistory) sum += val;
-		avgFPS = sum / fpsHistory.size();
+		for (int val : fpsHistory)
+			sum += val;
+		_avgFPS = sum / fpsHistory.size();
 	}
 
-	if (frames % 500 == 0 && fps > 0) {
-		maxFPS = fps;
-		minFPS = fps;
+	if (_frames % 500 == 0 && fps > 0) {
+		_maxFPS = fps;
+		_minFPS = fps;
 	} else if (fps > 0) {
-		maxFPS = std::max(maxFPS, fps);
-		minFPS = (minFPS == 0) ? fps : std::min(minFPS, fps);
+		_maxFPS = std::max(_maxFPS, fps);
+		_minFPS = (_minFPS == 0) ? fps : std::min(_minFPS, fps);
 	}
 
-	this->drawContext->setTransparent(true);
-	this->drawContext->drawDebugText(5, 5,
-		std::string("Context: ") + this->window.getContext() +
-		std::string("\nFPS: ") + std::to_string(fps) + std::string(" | UPS: ") + std::to_string(ups) +
-		std::string("\nMax FPS: ") + std::to_string(maxFPS) + std::string(" | Avg FPS: ") + std::to_string(avgFPS) + std::string(" | Min FPS: ") + std::to_string(minFPS) +
-		std::string("\nFrames Count: ") + std::to_string(frames) + std::string("\nRun Time: ") + std::to_string(time) + std::string(" | Delta: ") + std::to_string(delta)
-	);
+	_drawContext->setTransparent(true);
+	_drawContext->drawDebugText(5, 5,
+	                                 "Context: " + _window.context() +
+	                                     "\nFPS: " + std::to_string(fps) + " | UPS: " + std::to_string(ups) +
+	                                     "\nMax FPS: " + std::to_string(_maxFPS) + " | Avg FPS: " + std::to_string(_avgFPS) + " | Min FPS: " + std::to_string(_minFPS) +
+	                                     "\nFrames Count: " + std::to_string(_frames) + "\nRun Time: " + std::to_string(time) + " | Delta FPS: " + std::to_string(deltaFPS) + " | Delta UPS: " + std::to_string(deltaUPS));
 
-	_x = MathUtils::clamp((int) this->mouseX, 0, (int) (w - textWidth + 6));
-	_y = MathUtils::clamp((int) this->mouseY, 0, (int) (h - textHeight + 6));
+	_x = MathUtils::clamp((int)_mouseX, 0, (int)(w - textWidth + 6));
+	_y = MathUtils::clamp((int)_mouseY, 0, (int)(h - textHeight + 6));
 
 	if (this->isCursorEntered()) {
-		this->drawContext->drawQuad(_x + 6, _y + 6, textWidth + 4, textHeight + 4, 0x55000000);
-		this->drawContext->drawDebugText(_x + 8, _y + 8, posStr);
+		_drawContext->drawQuad(_x + 6, _y + 6, textWidth + 4, textHeight + 4, 0x55000000);
+		_drawContext->drawDebugText(_x + 8, _y + 8, posStr);
 	}
-	this->drawContext->setTransparent(false);
+	_drawContext->setTransparent(false);
 }
 
 int LightEngine::addRenderCallback(RenderCallback cb) {
-	this->renderCallbacks[this->renderCallback++] = std::move(cb);
-	return this->renderCallback;
+	_renderCallbacks[_renderCallback++] = std::move(cb);
+	return _renderCallback;
 }
 
 void LightEngine::removeRenderCallback(int i) {
-	this->renderCallbacks.erase(i);
+	_renderCallbacks.erase(i);
 }
 
 int LightEngine::addUpdateCallback(UpdateCallback cb) {
-	this->updateCallbacks[this->updateCallback++] = std::move(cb);
-	return this->updateCallback;
+	_updateCallbacks[_updateCallback++] = std::move(cb);
+	return _updateCallback;
 }
 
 void LightEngine::removeTickCallback(int i) {
-	this->updateCallbacks.erase(i);
+	_updateCallbacks.erase(i);
 }
 
-void LightEngine::setScreen(std::unique_ptr<Screen> screen) {
-	while (!this->screenStack.empty()) {
-		this->screenStack.back()->removed();
-		this->screenStack.pop_back();
+void LightEngine::screen(std::unique_ptr<Screen> screen) {
+	while (!_screenStack.empty()) {
+		_screenStack.back()->removed();
+		_screenStack.pop_back();
 	}
 
-	if (screen) this->pushScreen(std::move(screen));
+	if (screen)
+		this->pushScreen(std::move(screen));
 }
 
 void LightEngine::pushScreen(std::unique_ptr<Screen> screen) {
-	if (!screen) return;
+	if (!screen)
+		return;
 
-	if (!this->screenStack.empty()) {
-		this->screenStack.back()->blur();
+	if (!_screenStack.empty()) {
+		_screenStack.back()->blur();
 	}
 
-	Screen* raw = screen.get();
-	this->screenStack.push_back(std::move(screen));
-	raw->init(*this, this->window.getWidth(), this->window.getHeight());
+	Screen *raw = screen.get();
+	_screenStack.push_back(std::move(screen));
+	raw->init(*this, _window.width(), _window.height());
 	raw->onDisplayed();
 }
 
 void LightEngine::popScreen() {
-	if (this->screenStack.empty()) return;
+	if (_screenStack.empty())
+		return;
 
-	this->screenStack.back()->removed();
-	this->screenStack.pop_back();
+	_screenStack.back()->removed();
+	_screenStack.pop_back();
 
-	if (!this->screenStack.empty()) {
-		Screen* top = this->screenStack.back().get();
-		top->resize(this->window.getWidth(), this->window.getHeight());
+	if (!_screenStack.empty()) {
+		Screen *top = _screenStack.back().get();
+		top->resize(_window.width(), _window.height());
 		top->onDisplayed();
 	}
 }
 
-Screen* LightEngine::getScreen() const {
-	if (this->screenStack.empty()) return nullptr;
-	return this->screenStack.back().get();
+Screen *LightEngine::screen() const {
+	if (_screenStack.empty())
+		return nullptr;
+	return _screenStack.back().get();
 }
 
-size_t LightEngine::getScreenStackSize() const {
-	return this->screenStack.size();
+size_t LightEngine::screenStackSize() const {
+	return _screenStack.size();
 }
 
 void LightEngine::onMouseDown(int button, double xpos, double ypos) {
-	LightEngine& engine = LightEngine::getInstance();
-	engine.mouseX = xpos;
-	engine.mouseY = ypos;
-	if (!engine.screenStack.empty()) {
-		engine.screenStack.back()->mouseClicked(xpos, ypos, button);
+	LightEngine &engine = LightEngine::instance();
+	engine._mouseX       = xpos;
+	engine._mouseY       = ypos;
+	if (!engine._screenStack.empty()) {
+		engine._screenStack.back()->mouseClicked(xpos, ypos, button);
 	}
 }
 
 void LightEngine::onMouseUp(int button, double xpos, double ypos) {
-	LightEngine& engine = LightEngine::getInstance();
-	engine.mouseX = xpos;
-	engine.mouseY = ypos;
-	if (!engine.screenStack.empty()) {
-		engine.screenStack.back()->mouseReleased(xpos, ypos, button);
+	LightEngine &engine = LightEngine::instance();
+	engine._mouseX       = xpos;
+	engine._mouseY       = ypos;
+	if (!engine._screenStack.empty()) {
+		engine._screenStack.back()->mouseReleased(xpos, ypos, button);
 	}
 }
 
 void LightEngine::scheduleStop() {
-	this->shouldStop = true;
+	_shouldStop = true;
 }
 
 bool LightEngine::isRunning() const noexcept {
-	return this->running;
+	return _running;
 }
 
-double LightEngine::getTime() {
-	return this->timer.getTime();
+double LightEngine::timer() {
+	return _timer.getTime();
 }
 
-void LightEngine::setShaderSource(std::string path) {
+void LightEngine::shaderSource(std::string path) {
 	ShaderLoader::setShaderSource(path);
 }
 
-LightEngine& LightEngine::getInstance() noexcept {
-	return *instance;
+LightEngine &LightEngine::instance() noexcept {
+	return *_instance;
 }
 
 bool LightEngine::checkIs64Bit() {
-	return sizeof(void*) == 8;
+	return sizeof(void *) == 8;
 }
 
-} // namespace blaze::lightEngine
-
+} // namespace bl

@@ -3,20 +3,20 @@
 #include <gui/navigation/NavigationAxis.hpp>
 #include <gui/navigation/NavigationDirection.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class ScreenPos {
-public:
+  public:
 	ScreenPos(int x, int y);
 	static ScreenPos of(NavigationAxis axis, int sameAxis, int otherAxis);
-	ScreenPos add(const NavigationDirection& direction) const;
-	int getComponent(NavigationAxis axis) const;
-	int getX() const;
-	int getY() const;
+	ScreenPos        add(const NavigationDirection &direction) const;
+	int              getComponent(NavigationAxis axis) const;
+	int              x() const;
+	int              y() const;
 
-private:
-	int x;
-	int y;
+  private:
+	int _x;
+	int _y;
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

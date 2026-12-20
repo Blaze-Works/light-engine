@@ -1,41 +1,48 @@
-#include <gui/navigation/GuiNavigationPath.hpp>
 #include <gui/ParentElement.hpp>
+#include <gui/navigation/GuiNavigationPath.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-std::shared_ptr<GuiNavigationPath> GuiNavigationPath::of(Element* leaf) {
+std::shared_ptr<GuiNavigationPath> GuiNavigationPath::of(Element *leaf) {
 	return std::make_shared<GuiNavigationLeaf>(leaf);
 }
 
-std::shared_ptr<GuiNavigationPath> GuiNavigationPath::of(ParentElement* element, std::shared_ptr<GuiNavigationPath> childPath) {
-	if (!childPath) return nullptr;
+std::shared_ptr<GuiNavigationPath> GuiNavigationPath::of(ParentElement *element, std::shared_ptr<GuiNavigationPath> childPath) {
+	if (!childPath)
+		return nullptr;
 	return std::make_shared<GuiNavigationIntermediaryNode>(element, childPath);
 }
 
-GuiNavigationLeaf::GuiNavigationLeaf(Element* component): component(component) {}
-
-Element* GuiNavigationLeaf::getComponent() const {
-	return component;
+GuiNavigationLeaf::GuiNavigationLeaf(Element *component)
+    : _component(component) {
 }
 
-void GuiNavigationLeaf::setFocused(bool focused) {
-	component->setFocused(focused);
+Element *GuiNavigationLeaf::component() const {
+	return _component;
 }
 
-GuiNavigationIntermediaryNode::GuiNavigationIntermediaryNode(ParentElement* component, std::shared_ptr<GuiNavigationPath> childPath): component(component), childPath(childPath) {}
-
-Element* GuiNavigationIntermediaryNode::getComponent() const {
-	return component;
+void GuiNavigationLeaf::focused(bool focused) {
+	_component->focused(focused);
 }
 
-std::shared_ptr<GuiNavigationPath> GuiNavigationIntermediaryNode::getChildPath() const {
-	return childPath;
+GuiNavigationIntermediaryNode::GuiNavigationIntermediaryNode(ParentElement *component, std::shared_ptr<GuiNavigationPath> childPath)
+    : _component(component), _childPath(childPath) {
 }
 
-void GuiNavigationIntermediaryNode::setFocused(bool focused) {
-	if (!focused) component->setFocused(nullptr);
-	else component->setFocused(childPath->getComponent());
-	childPath->setFocused(focused);
+Element *GuiNavigationIntermediaryNode::component() const {
+	return _component;
 }
 
-} // namespace blaze::lightEngine
+std::shared_ptr<GuiNavigationPath> GuiNavigationIntermediaryNode::childPath() const {
+	return _childPath;
+}
+
+void GuiNavigationIntermediaryNode::focused(bool focused) {
+	if (!focused)
+		_component->focused(nullptr);
+	else
+		_component->focused(_childPath->component());
+	_childPath->focused(focused);
+}
+
+} // namespace bl

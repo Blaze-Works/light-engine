@@ -5,58 +5,64 @@
 #include <algorithm>
 #include <cmath>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-ClickableWidget::ClickableWidget(int x, int y, int width, int height, const std::string& message): width(width), height(height), x (x), y (y), message(message), hovered(false), pressed(false) {}
-
-int ClickableWidget::getHeight() const {
-	return height;
+ClickableWidget::ClickableWidget(int x, int y, int width, int height, const std::string &message)
+    : _width(width), _height(height), _x(x), _y(y), _message(message), _hovered(false), _pressed(false) {
 }
 
-void ClickableWidget::render(DrawContext& context, int mouseX, int mouseY, float delta) {
-	if (!visible) return;
-	this->hovered = this->isMouseOver(mouseX, mouseY);
+int ClickableWidget::height() const {
+	return _height;
+}
+
+void ClickableWidget::render(DrawContext &context, int mouseX, int mouseY, float) {
+	if (!_visible)
+		return;
+	_hovered = this->isMouseOver(mouseX, mouseY);
 	renderWidget(context, mouseX, mouseY);
 }
 
-void ClickableWidget::drawScrollableText(DrawContext& context, TextRenderer& textRenderer, const std::string& text, int startX, int startY, int endX, int endY, int color) {
+void ClickableWidget::drawScrollableText(DrawContext &context, TextRenderer &textRenderer, const std::string &text, int startX, int startY, int endX, int endY, int color) {
 	drawScrollableText(context, textRenderer, text, (startX + endX) / 2, startX, startY, endX, endY, color);
 }
 
-void ClickableWidget::drawScrollableText(DrawContext& context, TextRenderer& textRenderer, const std::string& text, int centerX, int startX, int startY, int endX, int endY, int color) {
-	int i = textRenderer.getWidth(text);
+void ClickableWidget::drawScrollableText(DrawContext &context, TextRenderer &textRenderer, const std::string &text, int centerX, int startX, int startY, int endX, int endY, int color) {
+	int i = textRenderer.width(text);
 	int q = startY + endY;
 	int j = (q - 9) / 2 + 1;
 	int k = endX - startX;
 	int l;
 	if (i > k) {
-		l = i - k;
-		double d = LightEngine::getInstance().getTime();
+		l        = i - k;
+		double d = LightEngine::instance().timer();
 		double e = std::max((double)l * 0.5, 3.0);
 		double f = std::sin(1.5707963267948966 * std::cos(6.283185307179586 * d / e)) / 2.0 + 0.5;
-		double g = MathUtils::clamp((float) f, 0.0f, (float) l);
-		context.drawText(startX - (int) g, j, text, color);
+		double g = MathUtils::clamp((float)f, 0.0f, (float)l);
+		context.drawText(startX - (int)g, j, text, color);
 	} else {
-		l = (int) MathUtils::clamp((float) centerX, startX + (float) i / 2, endX - (float) i / 2);
-		context.drawText(l - (float) textRenderer.getWidth(text) / 2, j, text, color);
+		l = (int)MathUtils::clamp((float)centerX, startX + (float)i / 2, endX - (float)i / 2);
+		context.drawText(l - (float)textRenderer.width(text) / 2, j, text, color);
 	}
 }
 
-void ClickableWidget::drawScrollableText(DrawContext& context, TextRenderer& textRenderer, int xMargin, int color) {
-	int i = this->getX() + xMargin;
-	int j = this->getX() + this->getWidth() - xMargin;
-	drawScrollableText(context, textRenderer, this->getMessage(), i, this->getY(), j, this->getY() + this->getHeight(), color);
+void ClickableWidget::drawScrollableText(DrawContext &context, TextRenderer &textRenderer, int xMargin, int color) {
+	int i = x() + xMargin;
+	int j = x() + width() - xMargin;
+	drawScrollableText(context, textRenderer, message(), i, y(), j, y() + height(), color);
 }
 
-void ClickableWidget::onClick(double /*mouseX*/, double /*mouseY*/, int /*button*/) {}
-void ClickableWidget::onRelease(double /*mouseX*/, double /*mouseY*/, int /*button*/) {}
-void ClickableWidget::onDrag(double /*mouseX*/, double /*mouseY*/, int /*button*/, double /*deltaX*/, double /*deltaY*/) {}
+void ClickableWidget::onClick(double, double, int) {
+}
+void ClickableWidget::onRelease(double, double, int) {
+}
+void ClickableWidget::onDrag(double, double, int, double, double) {
+}
 
 bool ClickableWidget::mouseClicked(double mouseX, double mouseY, int button) {
-	if (active && visible) {
-		bool clicked = mouseX >= (double)getX() && mouseY >= (double)getY() && mouseX < (double)(getX() + getWidth()) && mouseY < (double)(getY() + getHeight());
+	if (_active && _visible) {
+		bool clicked = mouseX >= (double)x() && mouseY >= (double)y() && mouseX < (double)(x() + width()) && mouseY < (double)(y() + height());
 		if (clicked) {
-			this->pressed = true;
+			_pressed = true;
 			onClick(mouseX, mouseY, button);
 			return true;
 		}
@@ -65,8 +71,8 @@ bool ClickableWidget::mouseClicked(double mouseX, double mouseY, int button) {
 }
 
 bool ClickableWidget::mouseReleased(double mouseX, double mouseY, int button) {
-	if (this->pressed) {
-		this->pressed = false;
+	if (_pressed) {
+		_pressed = false;
 		onRelease(mouseX, mouseY, button);
 		return true;
 	}
@@ -74,7 +80,7 @@ bool ClickableWidget::mouseReleased(double mouseX, double mouseY, int button) {
 }
 
 bool ClickableWidget::mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-	if (this->pressed) {
+	if (_pressed) {
 		onDrag(mouseX, mouseY, button, deltaX, deltaY);
 		return true;
 	}
@@ -82,44 +88,96 @@ bool ClickableWidget::mouseDragged(double mouseX, double mouseY, int button, dou
 }
 
 bool ClickableWidget::isPressed() const {
-	return this->pressed;
+	return _pressed;
 }
 
-int ClickableWidget::getWidth() const { return width; }
-void ClickableWidget::setWidth(int w) { width = w; }
-void ClickableWidget::setHeight(int h) { height = h; }
-void ClickableWidget::setAlpha(float a) { alpha = a; }
-void ClickableWidget::setMessage(const std::string& m) { message = m; }
-const std::string& ClickableWidget::getMessage() const { return message; }
+int ClickableWidget::width() const {
+	return _width;
+}
+void ClickableWidget::width(int w) {
+	_width = w;
+}
+void ClickableWidget::height(int h) {
+	_height = h;
+}
+void ClickableWidget::alpha(float a) {
+	_alpha = a;
+}
+void ClickableWidget::message(const std::string &m) {
+	_message = m;
+}
+const std::string &ClickableWidget::message() const {
+	return _message;
+}
 
-bool ClickableWidget::isFocused() const { return focused; }
-bool ClickableWidget::isHovered() const { return hovered; }
-bool ClickableWidget::isSelected() const { return isHovered() || isFocused(); }
-bool ClickableWidget::isNarratable() const { return visible && active; }
-bool ClickableWidget::isMouseOver(double mouseX, double mouseY) { return mouseX >= this->getX() && mouseY >= this->getY() && mouseX < this->getX() + width && mouseY < this->getY() + height; }
+bool ClickableWidget::isFocused() const {
+	return _focused;
+}
+bool ClickableWidget::isHovered() const {
+	return _hovered;
+}
+bool ClickableWidget::isSelected() const {
+	return isHovered() || isFocused();
+}
+bool ClickableWidget::isMouseOver(double mouseX, double mouseY) {
+	return mouseX >= x() && mouseY >= y() && mouseX < x() + _width && mouseY < y() + _height;
+}
 
-void ClickableWidget::setFocused(bool f) { focused = f; }
-Selectable::SelectionType ClickableWidget::getType() const { return isFocused() ? Selectable::SelectionType::FOCUSED : (isHovered() ? Selectable::SelectionType::HOVERED : Selectable::SelectionType::NONE); }
+void ClickableWidget::focused(bool f) {
+	_focused = f;
+}
+Selectable::SelectionType ClickableWidget::getType() const {
+	return isFocused() ? Selectable::SelectionType::FOCUSED : (isHovered() ? Selectable::SelectionType::HOVERED : Selectable::SelectionType::NONE);
+}
 
-int ClickableWidget::getX() const { return x; }
-void ClickableWidget::setX(int x) { x = x; }
-int ClickableWidget::getY() const { return y; }
-void ClickableWidget::setY(int y) { y = y; }
-int ClickableWidget::getRight() const { return getX() + getWidth(); }
-int ClickableWidget::getBottom() const { return getY() + getHeight(); }
+int ClickableWidget::x() const {
+	return _x;
+}
+void ClickableWidget::x(int x) {
+	_x = x;
+}
+int ClickableWidget::y() const {
+	return _y;
+}
+void ClickableWidget::y(int y) {
+	_y = y;
+}
+int ClickableWidget::right() const {
+	return x() + width();
+}
+int ClickableWidget::bottom() const {
+	return x() + height();
+}
 
-void ClickableWidget::forEachChild(const std::function<void(ClickableWidget*)>& consumer) { consumer(this); }
+void ClickableWidget::forEachChild(const std::function<void(ClickableWidget *)> &consumer) {
+	consumer(this);
+}
 
-void ClickableWidget::setDimensions(int w, int h) { setWidth(w); setHeight(h); }
-void ClickableWidget::setPosition(int x, int y) { setX(x); setY(y); }
-void ClickableWidget::setDimensionsAndPosition(int w, int h, int x, int y) { setDimensions(w,h); setPosition(x,y); }
+void ClickableWidget::setDimensions(int w, int h) {
+	width(w);
+	height(h);
+}
+void ClickableWidget::setPosition(int _x, int _y) {
+	x(_x);
+	y(_y);
+}
+void ClickableWidget::setDimensionsAndPosition(int w, int h, int x, int y) {
+	setDimensions(w, h);
+	setPosition(x, y);
+}
 
-int ClickableWidget::getNavigationOrder() const { return navigationOrder; }
-void ClickableWidget::setNavigationOrder(int n) { navigationOrder = n; }
+int ClickableWidget::getNavigationOrder() const {
+	return _navigationOrder;
+}
+void ClickableWidget::setNavigationOrder(int n) {
+	_navigationOrder = n;
+}
 
-std::shared_ptr<GuiNavigationPath> ClickableWidget::getFocusedPath() const { return Element::getFocusedPath(); }
-std::shared_ptr<GuiNavigationPath> ClickableWidget::getNavigationPath(const GuiNavigation& navigation) {
+std::shared_ptr<GuiNavigationPath> ClickableWidget::getFocusedPath() const {
+	return Element::getFocusedPath();
+}
+std::shared_ptr<GuiNavigationPath> ClickableWidget::getNavigationPath(const GuiNavigation &) {
 	return nullptr;
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

@@ -2,18 +2,17 @@
 #include <input/Keyboard.hpp>
 #include <texture/TextureUtil.hpp>
 #include <util/PathUtil.hpp>
-#include <iostream>
 
-namespace bl = blaze::lightEngine;
+#include <iostream>
 
 std::shared_ptr<bl::Texture> tex;
 
 void init() {
 	bl::Texture t = bl::TextureUtil::loadTexture(bl::PathUtil::resolveResource("textures/image.png"));
-	tex = std::make_shared<bl::Texture>(t);
+	tex           = std::make_shared<bl::Texture>(t);
 }
 
-void render(bl::DrawContext& ctx, int, int, float) {
+void render(bl::DrawContext &ctx, int, int, float) {
 	ctx.drawTexture(*tex, 0, 0, 0xFFFFFFFF);
 }
 
@@ -24,13 +23,15 @@ int main() {
 	init();
 	engine.addRenderCallback(render);
 
-	engine.getWindow().onKeyUp([](int key) {
-		if (key == bl::Keyboard::Esc) bl::LightEngine::getInstance().scheduleStop();
+	engine.window().onKeyUp([](int key) {
+		if (key == bl::Keyboard::Esc)
+			bl::LightEngine::instance().scheduleStop();
 	});
 
 	engine.run();
+
 	if (engine.isRunning()) {
-		std::cout << "engine shutdown okay" << std::endl;
+		std::cout << "engine shutdown okay\n";
 		return 0;
 	}
 

@@ -5,42 +5,44 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
-#include <limits>
 #include <cmath>
+#include <limits>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-int BufferGeometry::nextId = 0;
+int BufferGeometry::_nextId = 0;
 
-BufferGeometry::BufferGeometry() : uuid(MathUtils::generateUUID()) {}
+BufferGeometry::BufferGeometry()
+    : uuid(MathUtils::generateUUID()) {
+}
 
-BufferGeometry& BufferGeometry::setIndex(std::vector<unsigned int> indices) {
+BufferGeometry &BufferGeometry::setIndex(std::vector<unsigned int> indices) {
 	index = std::move(indices);
 	return *this;
 }
 
-BufferAttribute* BufferGeometry::getAttribute(const std::string& name) {
+BufferAttribute *BufferGeometry::getAttribute(const std::string &name) {
 	auto it = attributes.find(name);
 	return it == attributes.end() ? nullptr : &it->second;
 }
 
-const BufferAttribute* BufferGeometry::getAttribute(const std::string& name) const {
+const BufferAttribute *BufferGeometry::getAttribute(const std::string &name) const {
 	auto it = attributes.find(name);
 	return it == attributes.end() ? nullptr : &it->second;
 }
 
-BufferGeometry& BufferGeometry::setAttribute(const std::string& name, BufferAttribute attribute) {
-	attribute.name = name;
+BufferGeometry &BufferGeometry::setAttribute(const std::string &name, BufferAttribute attribute) {
+	attribute.name   = name;
 	attributes[name] = std::move(attribute);
 	return *this;
 }
 
-BufferGeometry& BufferGeometry::deleteAttribute(const std::string& name) {
+BufferGeometry &BufferGeometry::deleteAttribute(const std::string &name) {
 	attributes.erase(name);
 	return *this;
 }
 
-bool BufferGeometry::hasAttribute(const std::string& name) const {
+bool BufferGeometry::hasAttribute(const std::string &name) const {
 	return attributes.find(name) != attributes.end();
 }
 
@@ -57,8 +59,8 @@ void BufferGeometry::setDrawRange(int start, int count) {
 	drawRange.count = count;
 }
 
-BufferGeometry& BufferGeometry::applyMatrix4(const glm::mat4& matrix) {
-	if (auto* pos = getAttribute("position")) {
+BufferGeometry &BufferGeometry::applyMatrix4(const glm::mat4 &matrix) {
+	if (auto *pos = getAttribute("position")) {
 		for (int i = 0; i < pos->count(); i++) {
 			glm::vec3 v = pos->getXyz(i);
 			glm::vec4 t = matrix * glm::vec4(v, 1.0f);
@@ -67,7 +69,7 @@ BufferGeometry& BufferGeometry::applyMatrix4(const glm::mat4& matrix) {
 		pos->needsUpdate = true;
 	}
 
-	if (auto* normal = getAttribute("normal")) {
+	if (auto *normal = getAttribute("normal")) {
 		glm::mat3 normalMat = glm::mat3(glm::transpose(glm::inverse(matrix)));
 		for (int i = 0; i < normal->count(); i++) {
 			glm::vec3 n = glm::normalize(normalMat * normal->getXyz(i));
@@ -76,33 +78,35 @@ BufferGeometry& BufferGeometry::applyMatrix4(const glm::mat4& matrix) {
 		normal->needsUpdate = true;
 	}
 
-	if (boundingBoxMin) computeBoundingBox();
-	if (boundingSphereCenter) computeBoundingSphere();
+	if (boundingBoxMin)
+		computeBoundingBox();
+	if (boundingSphereCenter)
+		computeBoundingSphere();
 	return *this;
 }
 
-BufferGeometry& BufferGeometry::rotateX(float angle) {
+BufferGeometry &BufferGeometry::rotateX(float angle) {
 	return applyMatrix4(glm::rotate(glm::mat4(1.0f), angle, glm::vec3(1, 0, 0)));
 }
 
-BufferGeometry& BufferGeometry::rotateY(float angle) {
+BufferGeometry &BufferGeometry::rotateY(float angle) {
 	return applyMatrix4(glm::rotate(glm::mat4(1.0f), angle, glm::vec3(0, 1, 0)));
 }
 
-BufferGeometry& BufferGeometry::rotateZ(float angle) {
+BufferGeometry &BufferGeometry::rotateZ(float angle) {
 	return applyMatrix4(glm::rotate(glm::mat4(1.0f), angle, glm::vec3(0, 0, 1)));
 }
 
-BufferGeometry& BufferGeometry::translate(float x, float y, float z) {
+BufferGeometry &BufferGeometry::translate(float x, float y, float z) {
 	return applyMatrix4(glm::translate(glm::mat4(1.0f), glm::vec3(x, y, z)));
 }
 
-BufferGeometry& BufferGeometry::scale(float x, float y, float z) {
+BufferGeometry &BufferGeometry::scale(float x, float y, float z) {
 	return applyMatrix4(glm::scale(glm::mat4(1.0f), glm::vec3(x, y, z)));
 }
 
 void BufferGeometry::computeBoundingBox() {
-	auto* pos = getAttribute("position");
+	auto *pos = getAttribute("position");
 	if (!pos || pos->count() == 0) {
 		boundingBoxMin = glm::vec3(0.0f);
 		boundingBoxMax = glm::vec3(0.0f);
@@ -113,18 +117,19 @@ void BufferGeometry::computeBoundingBox() {
 	glm::vec3 mx(std::numeric_limits<float>::lowest());
 	for (int i = 0; i < pos->count(); i++) {
 		glm::vec3 v = pos->getXyz(i);
-		mn = glm::min(mn, v);
-		mx = glm::max(mx, v);
+		mn          = glm::min(mn, v);
+		mx          = glm::max(mx, v);
 	}
 	boundingBoxMin = mn;
 	boundingBoxMax = mx;
 }
 
 void BufferGeometry::computeBoundingSphere() {
-	if (!boundingBoxMin) computeBoundingBox();
+	if (!boundingBoxMin)
+		computeBoundingBox();
 	glm::vec3 center = (*boundingBoxMin + *boundingBoxMax) * 0.5f;
-	float radius = 0.0f;
-	if (auto* pos = getAttribute("position")) {
+	float     radius = 0.0f;
+	if (auto *pos = getAttribute("position")) {
 		for (int i = 0; i < pos->count(); i++) {
 			radius = std::max(radius, glm::length(pos->getXyz(i) - center));
 		}
@@ -134,8 +139,9 @@ void BufferGeometry::computeBoundingSphere() {
 }
 
 void BufferGeometry::computeVertexNormals() {
-	auto* pos = getAttribute("position");
-	if (!pos) return;
+	auto *pos = getAttribute("position");
+	if (!pos)
+		return;
 
 	std::vector<float> normals(static_cast<size_t>(pos->count()) * 3, 0.0f);
 
@@ -143,7 +149,7 @@ void BufferGeometry::computeVertexNormals() {
 		glm::vec3 p0 = pos->getXyz(static_cast<int>(i0));
 		glm::vec3 p1 = pos->getXyz(static_cast<int>(i1));
 		glm::vec3 p2 = pos->getXyz(static_cast<int>(i2));
-		glm::vec3 n = glm::cross(p1 - p0, p2 - p0);
+		glm::vec3 n  = glm::cross(p1 - p0, p2 - p0);
 		for (unsigned int idx : {i0, i1, i2}) {
 			normals[idx * 3 + 0] += n.x;
 			normals[idx * 3 + 1] += n.y;
@@ -164,8 +170,8 @@ void BufferGeometry::computeVertexNormals() {
 
 	for (int i = 0; i < pos->count(); i++) {
 		glm::vec3 n(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
-		n = glm::normalize(n);
-		normals[i * 3] = n.x;
+		n                  = glm::normalize(n);
+		normals[i * 3]     = n.x;
 		normals[i * 3 + 1] = n.y;
 		normals[i * 3 + 2] = n.z;
 	}
@@ -175,7 +181,8 @@ void BufferGeometry::computeVertexNormals() {
 
 int BufferGeometry::vertexCount() const {
 	auto it = attributes.find("position");
-	if (it == attributes.end()) return 0;
+	if (it == attributes.end())
+		return 0;
 	return it->second.count();
 }
 
@@ -196,53 +203,160 @@ BufferGeometry BufferGeometry::box(float width, float height, float depth) {
 
 	// 24 vertices for CCW winding order & UV mapping
 	float positions[] = {
-		// +Z (Front)
-		-hx,-hy, hz,   hx,-hy, hz,   hx, hy, hz,  -hx, hy, hz,
-		// -Z (Back)
-		-hx,-hy,-hz,  -hx, hy,-hz,   hx, hy,-hz,   hx,-hy,-hz,
-		// +Y (Top)
-		-hx, hy, hz,   hx, hy, hz,   hx, hy,-hz,  -hx, hy,-hz,
-		// -Y (Bottom)
-		-hx,-hy,-hz,   hx,-hy,-hz,   hx,-hy, hz,  -hx,-hy, hz,
-		// +X (Right)
-		hx,-hy, hz,   hx,-hy,-hz,   hx, hy,-hz,   hx, hy, hz,
-		// -X (Left)
-		-hx,-hy,-hz,  -hx,-hy, hz,  -hx, hy, hz,  -hx, hy,-hz,
+	    // +Z (Front)
+	    -hx,
+	    -hy,
+	    hz,
+	    hx,
+	    -hy,
+	    hz,
+	    hx,
+	    hy,
+	    hz,
+	    -hx,
+	    hy,
+	    hz,
+	    // -Z (Back)
+	    -hx,
+	    -hy,
+	    -hz,
+	    -hx,
+	    hy,
+	    -hz,
+	    hx,
+	    hy,
+	    -hz,
+	    hx,
+	    -hy,
+	    -hz,
+	    // +Y (Top)
+	    -hx,
+	    hy,
+	    hz,
+	    hx,
+	    hy,
+	    hz,
+	    hx,
+	    hy,
+	    -hz,
+	    -hx,
+	    hy,
+	    -hz,
+	    // -Y (Bottom)
+	    -hx,
+	    -hy,
+	    -hz,
+	    hx,
+	    -hy,
+	    -hz,
+	    hx,
+	    -hy,
+	    hz,
+	    -hx,
+	    -hy,
+	    hz,
+	    // +X (Right)
+	    hx,
+	    -hy,
+	    hz,
+	    hx,
+	    -hy,
+	    -hz,
+	    hx,
+	    hy,
+	    -hz,
+	    hx,
+	    hy,
+	    hz,
+	    // -X (Left)
+	    -hx,
+	    -hy,
+	    -hz,
+	    -hx,
+	    -hy,
+	    hz,
+	    -hx,
+	    hy,
+	    hz,
+	    -hx,
+	    hy,
+	    -hz,
 	};
 
 	float normals[] = {
-		0, 0, 1,  0, 0, 1,  0, 0, 1,  0, 0, 1, // +Z
-		0, 0,-1,  0, 0,-1,  0, 0,-1,  0, 0,-1, // -Z
-		0, 1, 0,  0, 1, 0,  0, 1, 0,  0, 1, 0, // +Y
-		0,-1, 0,  0,-1, 0,  0,-1, 0,  0,-1, 0, // -Y
-		1, 0, 0,  1, 0, 0,  1, 0, 0,  1, 0, 0, // +X
-		-1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, // -X
+	    0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1,     // +Z
+	    0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, // -Z
+	    0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0,     // +Y
+	    0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, // -Y
+	    1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0,     // +X
+	    -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, // -X
 	};
 
 	float uvs[] = {
-		// +Z: BL, BR, TR, TL
-		0,0,  1,0,  1,1,  0,1,
-		// -Z: BR, TR, TL, BL
-		1,0,  1,1,  0,1,  0,0,
-		// +Y: BL, BR, TR, TL
-		0,0,  1,0,  1,1,  0,1,
-		// -Y: TL, TR, BR, BL
-		0,1,  1,1,  1,0,  0,0,
-		// +X: BL, BR, TR, TL
-		0,0,  1,0,  1,1,  0,1,
-		// -X: BL, BR, TR, TL
-		0,0,  1,0,  1,1,  0,1,
+	    // +Z: BL, BR, TR, TL
+	    0,
+	    0,
+	    1,
+	    0,
+	    1,
+	    1,
+	    0,
+	    1,
+	    // -Z: BR, TR, TL, BL
+	    1,
+	    0,
+	    1,
+	    1,
+	    0,
+	    1,
+	    0,
+	    0,
+	    // +Y: BL, BR, TR, TL
+	    0,
+	    0,
+	    1,
+	    0,
+	    1,
+	    1,
+	    0,
+	    1,
+	    // -Y: TL, TR, BR, BL
+	    0,
+	    1,
+	    1,
+	    1,
+	    1,
+	    0,
+	    0,
+	    0,
+	    // +X: BL, BR, TR, TL
+	    0,
+	    0,
+	    1,
+	    0,
+	    1,
+	    1,
+	    0,
+	    1,
+	    // -X: BL, BR, TR, TL
+	    0,
+	    0,
+	    1,
+	    0,
+	    1,
+	    1,
+	    0,
+	    1,
 	};
 
 	unsigned int indices[] = {
-		0, 1, 2,  0, 2, 3, // +Z
-		4, 5, 6,  4, 6, 7, // -Z
-		8, 9,10,  8,10,11, // +Y
-		12,13,14, 12,14,15, // -Y
-		16,17,18, 16,18,19, // +X
-		20,21,22, 20,22,23, // -X
+	    0, 1, 2, 0, 2, 3,       // +Z
+	    4, 5, 6, 4, 6, 7,       // -Z
+	    8, 9, 10, 8, 10, 11,    // +Y
+	    12, 13, 14, 12, 14, 15, // -Y
+	    16, 17, 18, 16, 18, 19, // +X
+	    20, 21, 22, 20, 22, 23, // -X
 	};
-
 
 	BufferGeometry g;
 	g.setAttribute("position", BufferAttribute(positions, 72, 3));
@@ -257,13 +371,42 @@ BufferGeometry BufferGeometry::box(float width, float height, float depth) {
 BufferGeometry BufferGeometry::plane(float width, float height) {
 	float hx = width * 0.5f, hy = height * 0.5f;
 	float positions[] = {
-		-hx, -hy, 0,  hx, -hy, 0,  hx, hy, 0, -hx, hy, 0,
+	    -hx,
+	    -hy,
+	    0,
+	    hx,
+	    -hy,
+	    0,
+	    hx,
+	    hy,
+	    0,
+	    -hx,
+	    hy,
+	    0,
 	};
 	float normals[] = {
-		0, 0, 1,  0, 0, 1,  0, 0, 1,  0, 0, 1,
+	    0,
+	    0,
+	    1,
+	    0,
+	    0,
+	    1,
+	    0,
+	    0,
+	    1,
+	    0,
+	    0,
+	    1,
 	};
 	float uvs[] = {
-		0, 0, 1, 0, 1, 1, 0, 1,
+	    0,
+	    0,
+	    1,
+	    0,
+	    1,
+	    1,
+	    0,
+	    1,
 	};
 	unsigned int indices[] = {0, 1, 2, 0, 2, 3};
 
@@ -278,26 +421,26 @@ BufferGeometry BufferGeometry::plane(float width, float height) {
 }
 
 BufferGeometry BufferGeometry::sphere(float radius, int widthSegments, int heightSegments) {
-	widthSegments = std::max(3, widthSegments);
+	widthSegments  = std::max(3, widthSegments);
 	heightSegments = std::max(2, heightSegments);
 
-	std::vector<float> positions;
-	std::vector<float> normals;
-	std::vector<float> uvs;
+	std::vector<float>        positions;
+	std::vector<float>        normals;
+	std::vector<float>        uvs;
 	std::vector<unsigned int> indices;
 
 	positions.reserve((widthSegments + 1) * (heightSegments + 1) * 3);
 
 	for (int y = 0; y <= heightSegments; y++) {
-		float v = static_cast<float>(y) / heightSegments;
+		float v   = static_cast<float>(y) / heightSegments;
 		float phi = v * PI;
 		for (int x = 0; x <= widthSegments; x++) {
-			float u = static_cast<float>(x) / widthSegments;
+			float u     = static_cast<float>(x) / widthSegments;
 			float theta = u * PI * 2.0f;
 
 			float px = -radius * std::cos(theta) * std::sin(phi);
-			float py =  radius * std::cos(phi);
-			float pz =  radius * std::sin(theta) * std::sin(phi);
+			float py = radius * std::cos(phi);
+			float pz = radius * std::sin(theta) * std::sin(phi);
 
 			positions.push_back(px);
 			positions.push_back(py);
@@ -343,4 +486,4 @@ BufferGeometry BufferGeometry::sphere(float radius, int widthSegments, int heigh
 	return g;
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

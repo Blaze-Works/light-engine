@@ -2,10 +2,10 @@
 
 #include <color/Argb.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class VertexConsumer {
-public:
+  public:
 	VertexConsumer() = default;
 	virtual VertexConsumer vertex(float x, float y, float z);
 	virtual VertexConsumer color(float red, float green, float blue, float alpha);
@@ -13,8 +13,8 @@ public:
 	virtual VertexConsumer overlay(float u, float v);
 	virtual VertexConsumer light(int u, int v);
 	virtual VertexConsumer normal(float x, float y, float z);
-	virtual void next();
-	
+	virtual void           next();
+
 	virtual void vertex(float x, float y, float z, float red, float green, float blue, float alpha, float u, float v, int overlay, int light, float normalX, float normalY, float normalZ) {
 		this->vertex(x, y, z);
 		this->color(red, green, blue, alpha);
@@ -30,7 +30,7 @@ public:
 	};
 
 	virtual VertexConsumer color(int argb) {
-		return this->color(Argb::getRed(argb), Argb::getGreen(argb), Argb::getBlue(argb), Argb::getAlpha(argb));
+		return this->color(Argb::red(argb), Argb::green(argb), Argb::blue(argb), Argb::alpha(argb));
 	}
 
 	virtual VertexConsumer light(int uv) {
@@ -42,4 +42,4 @@ public:
 	}
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl

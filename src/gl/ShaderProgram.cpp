@@ -5,9 +5,9 @@
 #include <glm/gtc/type_ptr.hpp>
 #include <stdexcept>
 
-namespace blaze::lightEngine {
+namespace bl {
 
-ShaderProgram::ShaderProgram(ShaderProgram&& other) noexcept: programId(other.programId), uniforms(std::move(other.uniforms)), activeTexture(other.activeTexture) {
+ShaderProgram::ShaderProgram(ShaderProgram&& other) noexcept: programId(other.programId), _uniforms(std::move(other._uniforms)), _activeTexture(other._activeTexture) {
 	const_cast<GLuint&>(other.programId) = 0;
 }
 
@@ -29,11 +29,7 @@ ShaderProgram::ShaderProgram(const std::string& vertSrc, std::string fragSrc): p
 
 	glDeleteShader(vs);
 	glDeleteShader(fs);
-	this->activeTexture = 0;
-}
-
-ShaderProgram::~ShaderProgram() {
-	if (programId) glDeleteProgram(this->programId);
+	_activeTexture = 0;
 }
 
 void ShaderProgram::bind() {
@@ -53,14 +49,14 @@ void ShaderProgram::bindTexture(GLuint texture) {
 }
 
 void ShaderProgram::activateTexture(GLuint texture) {
-	if (this->activeTexture != texture) {
+	if (_activeTexture != texture) {
 		glActiveTexture(GL_TEXTURE0 + texture);
-		this->activeTexture = texture;
+		_activeTexture = texture;
 	}
 }
 
 GLuint ShaderProgram::getActiveTexture() {
-	return this->activeTexture;
+	return _activeTexture;
 }
 
 void ShaderProgram::enableVertexAttribute(GLint location) {
@@ -80,12 +76,12 @@ void ShaderProgram::pointVertexAttribute(GLint location, int size, int stride, c
 }
 
 GLint ShaderProgram::getUniformLocation(const std::string& name) {
-	if (auto it = this->uniforms.find(name); it != this->uniforms.end()) {
+	if (auto it = _uniforms.find(name); it != _uniforms.end()) {
 		return it->second;
 	}
 
 	GLint loc = glGetUniformLocation(this->programId, name.c_str());
-	this->uniforms[name] = loc;
+	_uniforms[name] = loc;
 	return loc;
 }
 
@@ -180,4 +176,4 @@ void ShaderProgram::setUniform(const std::string& name, const glm::mat4* values,
 	}
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

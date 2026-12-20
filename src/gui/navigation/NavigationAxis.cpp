@@ -1,6 +1,6 @@
 #include <gui/navigation/NavigationAxis.hpp>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 NavigationAxis getOther(NavigationAxis axis) {
 	return axis == NavigationAxis::HORIZONTAL ? NavigationAxis::VERTICAL : NavigationAxis::HORIZONTAL;
@@ -18,4 +18,4 @@ NavigationDirection getDirection(NavigationAxis axis, bool positive) {
 	return positive ? getPositiveDirection(axis) : getNegativeDirection(axis);
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

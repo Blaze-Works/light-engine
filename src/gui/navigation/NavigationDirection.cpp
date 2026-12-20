@@ -3,7 +3,7 @@
 
 #include <functional>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 NavigationAxis getAxis(NavigationDirection direction) {
 	switch (direction) {
@@ -50,11 +50,11 @@ int getComponent(NavigationDirection direction, int x, int y) {
 	return axis == NavigationAxis::HORIZONTAL ? x : y;
 }
 
-const std::function<int(int,int)>& getComparator(NavigationDirection direction) {
+const std::function<int(int,int)>& getComparator(NavigationDirection) {
 	static std::function<int(int,int)> compUp = [](int a, int b){ return a == b ? 0 : (a < b ? -1 : 1); };
 	static std::function<int(int,int)> compDown = [](int a, int b){ return a == b ? 0 : (a > b ? -1 : 1); };
 	// For simplicity return compUp for most; callers should adapt
 	return compUp;
 }
 
-} // namespace blaze::lightEngine
+} // namespace bl

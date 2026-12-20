@@ -1,14 +1,14 @@
 #pragma once
 
-#include <gl/glad.h>
 #include <gl/ShaderProgram.hpp>
+#include <gl/glad.h>
 
 #include <memory>
 
-namespace blaze::lightEngine {
+namespace bl {
 
 class Framebuffer {
-public:
+  public:
 	GLuint fbo;
 	GLuint tex;
 	GLuint rbo;
@@ -18,26 +18,34 @@ public:
 	Framebuffer(int w, int h, bool usedepth);
 	~Framebuffer() = default;
 
-	void initFbo(int width, int height);
-	void beginWrite(bool setViewport);
-	void endWrite();
-	void terminate();
-	GLuint getTexture();
-	int getWidth();
-	int getHeight();
-	bool isValid();
+	void   initFbo(int width, int height);
+	void   beginWrite(bool setViewport);
+	void   endWrite();
+	void   terminate();
+	GLuint getTexture() {
+		return tex;
+	}
+	int width() {
+		return _w;
+	}
+	int height() {
+		return _h;
+	}
+	bool isValid() {
+		return _valid;
+	}
 	void setShader(std::shared_ptr<ShaderProgram> shader);
 	void clear();
 	void resize(int width, int height);
 	void checkFramebufferStatus();
 	void drawFramebufferToScreen();
 
-private:
-	int w;
-	int h;
-	bool valid;
-	bool useDepth;
-	std::shared_ptr<ShaderProgram> blitShader;
+  private:
+	int                            _w;
+	int                            _h;
+	bool                           _valid;
+	bool                           _useDepth;
+	std::shared_ptr<ShaderProgram> _blitShader;
 };
 
-} // namespace blaze::lightEngine
+} // namespace bl
